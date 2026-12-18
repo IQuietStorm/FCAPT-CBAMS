@@ -38,13 +38,105 @@ create unique index if not exists attendance_student_course_week_unique
 ```
 
 ## Admin user management
-Run this migration in the Supabase SQL Editor before deploying this update:
+The app now authenticates users through Supabase Auth. Profiles are linked with a separate `auth_user_id` column so existing profile IDs and attendance/course references stay unchanged. Run this SQL in the Supabase SQL Editor:
 
 ```sql
 alter table public.profiles
   add column if not exists is_suspended boolean not null default false;
+
+alter table public.profiles
+  add column if not exists auth_user_id uuid unique
+  references auth.users(id) on delete cascade;
+
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.profiles p
+    where p.auth_user_id = (select auth.uid()) and p.role = 'admin'
+  );
+$$;
+
+create or replace function public.is_lecturer()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.profiles p
+    where p.auth_user_id = (select auth.uid()) and p.role = 'lecturer'
+  );
+$$;
+
+revoke all on function public.is_admin() from public;
+revoke all on function public.is_lecturer() from public;
+grant execute on function public.is_admin() to authenticated;
+grant execute on function public.is_lecturer() to authenticated;
+
+alter table public.profiles enable row level security;
+revoke all on public.profiles from public, anon, authenticated;
+grant select (id, auth_user_id, full_name, reg_num, role, program, student_class, is_suspended)
+  on public.profiles to authenticated;
+grant update (program, student_class) on public.profiles to authenticated;
+
+drop policy if exists profiles_select_self_or_admin on public.profiles;
+drop policy if exists profiles_insert_admin_only on public.profiles;
+drop policy if exists profiles_update_admin_only on public.profiles;
+drop policy if exists profiles_delete_non_admin_only on public.profiles;
+drop policy if exists profiles_select_authorized on public.profiles;
+drop policy if exists profiles_update_self_or_admin on public.profiles;
+
+create policy profiles_select_authorized
+on public.profiles for select to authenticated
+using (
+  auth_user_id = (select auth.uid())
+  or (select public.is_admin())
+  or role = 'lecturer'
+  or (role = 'student' and (select public.is_lecturer()))
+);
+
+create policy profiles_update_self_or_admin
+on public.profiles for update to authenticated
+using (
+  auth_user_id = (select auth.uid())
+  or (select public.is_admin())
+)
+with check (
+  auth_user_id = (select auth.uid())
+  or (select public.is_admin())
+);
 ```
 
-Suspending an account preserves its profile and associated records, blocks sign-in, and clears its active portal session when the user next loads a portal page. Deleting a user permanently removes the profile; related records follow the foreign-key behavior configured in your database.
+Before applying these policies, inspect existing `profiles` policies and remove any that grant broad access. RLS policies are additive by default.
 
-The app currently performs profile operations with the Supabase anon key and client-side profile sessions. Configure restrictive Supabase Row Level Security policies for profile reads and admin-only insert, update, and delete operations; client-side role checks alone are not authorization.
+Use a maintenance window and back up the database first. Keep the updated frontend unpublished until every profile has migrated successfully; old browser-stored `fcapt_user` sessions are not trusted and users must sign in again. Enable the Email provider in Supabase Auth, then deploy the server-side function and set its secrets. Never put the service-role key in the browser.
+
+```sh
+supabase secrets set PROFILE_MIGRATION_SECRET=YOUR_RANDOM_MIGRATION_SECRET
+supabase functions deploy profile-admin
+```
+
+Run the one-time migration using the same `PROFILE_MIGRATION_SECRET` in the `x-profile-migration-secret` header and `{"action":"migrate"}` as the JSON body. It creates internal, non-deliverable Auth aliases for registration numbers and transfers each existing password directly to Supabase Auth. Re-run it for any profiles listed under `failures`; do not proceed until `failures` is empty. These aliases cannot receive password-reset emails; users retain registration-number/password login.
+
+```sh
+curl --fail-with-body --request POST "$SUPABASE_URL/functions/v1/profile-admin" \
+  --header "apikey: $SUPABASE_ANON_KEY" \
+  --header "Authorization: Bearer $SUPABASE_ANON_KEY" \
+  --header "x-profile-migration-secret: $PROFILE_MIGRATION_SECRET" \
+  --header "Content-Type: application/json" \
+  --data '{"action":"migrate"}'
+```
+
+After every profile has an `auth_user_id`, remove the plaintext password column:
+
+```sql
+alter table public.profiles drop column if exists password;
+```
+
+Unset `PROFILE_MIGRATION_SECRET` after migration with `supabase secrets unset PROFILE_MIGRATION_SECRET`, then publish the updated frontend. The Edge Function verifies the caller's Supabase Auth session and admin role before creating, suspending, or deleting a profile. Suspension blocks sign-in on the next portal load; deletion also deletes the linked Auth account. Related attendance/course records follow their configured foreign-key behavior.

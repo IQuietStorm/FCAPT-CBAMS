@@ -64,11 +64,19 @@
 
     <button type="button" class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle theme">🌓</button>
 
+    <script src="auth.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
         const SB_URL = 'https://loblicverqcijkqatvhs.supabase.co';
         const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxvYmxpY3ZlcnFjaWprcWF0dmhzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYxMTAyOTYsImV4cCI6MjA5MTY4NjI5Nn0.vV-rpPzniYgSTzBStfikL_SJc722-41ezkiJnI4nOPs';
-        const supabaseClient = supabase.createClient(SB_URL, SB_KEY);
+        const supabaseClient = supabase.createClient(SB_URL, SB_KEY, {
+            auth: {
+                storage: window.fcaptAuthStorage,
+                autoRefreshToken: true,
+                persistSession: true,
+                detectSessionInUrl: true
+            }
+        });
         let activeUser = null;
 
         function toggleTheme() {
@@ -89,36 +97,53 @@
             button.title = visible ? 'Hide password' : 'Show password';
         });
 
-        function saveUserSession(user) {
-            localStorage.removeItem('fcapt_user');
-            sessionStorage.removeItem('fcapt_user');
-            const storage = document.getElementById('remember-me').checked ? localStorage : sessionStorage;
-            storage.setItem('fcapt_user', JSON.stringify(user));
-        }
-
         document.getElementById('loginForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const { data, error } = await supabaseClient.from('profiles').select('*').eq('reg_num', document.getElementById('reg_num').value.trim()).single();
-            if (!error && data?.is_suspended) {
-                alert('Your account has been suspended. Please contact an administrator.');
-                return;
-            }
-            if (!error && data && data.password === document.getElementById('password').value) {
-                activeUser = data;
-                saveUserSession(data);
-                if (data.role === 'student' && !data.program) {
+            try {
+                const regNum = document.getElementById('reg_num').value.trim();
+                const email = await window.fcaptAuthEmailForRegNum(regNum);
+                const { error: signInError } = await supabaseClient.auth.signInWithPassword({
+                    email,
+                    password: document.getElementById('password').value
+                });
+                if (signInError) {
+                    alert('Login Failed');
+                    return;
+                }
+
+                const { profile, error } = await window.fcaptGetProfile(supabaseClient);
+                if (error || !profile) {
+                    await supabaseClient.auth.signOut();
+                    alert(error?.message || 'No profile is linked to this account. Contact an administrator.');
+                    return;
+                }
+                if (profile.is_suspended) {
+                    await supabaseClient.auth.signOut();
+                    alert('Your account has been suspended. Please contact an administrator.');
+                    return;
+                }
+
+                activeUser = profile;
+                if (profile.role === 'student' && !profile.program) {
                     document.getElementById('profileModal').classList.add('open');
-                } else { redirect(data); }
-            } else { alert('Login Failed'); }
+                } else {
+                    redirect(profile);
+                }
+            } catch (error) {
+                alert(`Could not sign in: ${error.message}`);
+            }
         });
 
         async function submitProfile() {
             const p = document.getElementById('set-program').value;
             const c = document.getElementById('set-class').value;
-            await supabaseClient.from('profiles').update({ program: p, student_class: c }).eq('id', activeUser.id);
+            const { error } = await supabaseClient.from('profiles').update({ program: p, student_class: c }).eq('id', activeUser.id);
+            if (error) {
+                alert(`Could not update your profile: ${error.message}`);
+                return;
+            }
             activeUser.program = p;
             activeUser.student_class = c;
-            saveUserSession(activeUser);
             redirect(activeUser);
         }
 
@@ -127,6 +152,26 @@
             else if (u.role === 'lecturer') window.location.href = 'lecturer_dashboard.html';
             else window.location.href = 'student_portal.html';
         }
+
+        (async () => {
+            const { profile, error, session } = await window.fcaptGetProfile(supabaseClient);
+            if (error) {
+                alert(`Could not load your profile: ${error.message}`);
+                return;
+            }
+            if (!session) return;
+            if (!profile) {
+                await supabaseClient.auth.signOut();
+                alert('No profile is linked to this account. Contact an administrator.');
+                return;
+            }
+            if (profile.is_suspended) {
+                await supabaseClient.auth.signOut();
+                alert('Your account has been suspended. Please contact an administrator.');
+                return;
+            }
+            redirect(profile);
+        })();
     </script>
 </body>
 </html>

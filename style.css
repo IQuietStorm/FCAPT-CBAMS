@@ -431,16 +431,6 @@ input:focus, select:focus {
 }
 .user-status--active { color: #166534; background: #dcfce7; }
 .user-status--suspended { color: #991b1b; background: #fee2e2; }
-.user-status--unavailable { color: #854d0e; background: #fef3c7; }
-.user-management-notice {
-    margin: 0.75rem 0;
-    padding: 0.75rem 1rem;
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-sm);
-    background: var(--fcapt-primary-light);
-    color: var(--text-main);
-    overflow-wrap: anywhere;
-}
 .btn-secondary { background: #64748b !important; }
 .btn-secondary:hover { background: #475569 !important; }
 

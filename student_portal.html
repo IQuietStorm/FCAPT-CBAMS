@@ -33,12 +33,20 @@
             <button id="mark-btn" class="btn-mark" onclick="markAtt()">Mark Presence</button>
         </div>
     </main>
+    <script src="auth.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
         const SB_URL = 'https://loblicverqcijkqatvhs.supabase.co';
         const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxvYmxpY3ZlcnFjaWprcWF0dmhzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYxMTAyOTYsImV4cCI6MjA5MTY4NjI5Nn0.vV-rpPzniYgSTzBStfikL_SJc722-41ezkiJnI4nOPs';
-        const supabaseClient = supabase.createClient(SB_URL, SB_KEY);
-        const user = JSON.parse(localStorage.getItem('fcapt_user') || sessionStorage.getItem('fcapt_user'));
+        const supabaseClient = supabase.createClient(SB_URL, SB_KEY, {
+            auth: {
+                storage: window.fcaptAuthStorage,
+                autoRefreshToken: true,
+                persistSession: true,
+                detectSessionInUrl: true
+            }
+        });
+        let user = null;
         let currentWeek = 1;
         let totalWeeks = 12;
         let checkedCourseIdsThisWeek = new Set();
@@ -75,27 +83,8 @@
         })();
 
         async function init() {
-            if (!user) {
-                window.location.href = 'index.html';
-                return;
-            }
-
-            const { data: account, error: accountError } = await supabaseClient
-                .from('profiles')
-                .select('is_suspended')
-                .eq('id', user.id)
-                .maybeSingle();
-            if (accountError) {
-                alert(`Could not verify your account status: ${accountError.message}`);
-                return;
-            }
-            if (!account || account.is_suspended) {
-                localStorage.removeItem('fcapt_user');
-                sessionStorage.removeItem('fcapt_user');
-                alert(account?.is_suspended ? 'Your account has been suspended.' : 'Your profile could not be found.');
-                window.location.href = 'index.html';
-                return;
-            }
+            user = await window.fcaptRequireProfile(supabaseClient, ['student']);
+            if (!user) return;
 
             document.getElementById('user-name').innerText = user.full_name;
             document.getElementById('profile-info').innerText = `${user.program} • ${user.student_class}`;
@@ -267,11 +256,7 @@
             alert('Check-in recorded.');
             location.reload();
         }
-        function logout() {
-            localStorage.removeItem('fcapt_user');
-            sessionStorage.removeItem('fcapt_user');
-            window.location.href = 'index.html';
-        }
+        function logout() { window.fcaptSignOut(supabaseClient); }
         init();
     </script>
 </body>

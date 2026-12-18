@@ -1,8 +1,9 @@
-const CACHE_NAME = 'fcapt-portal-v2';
+const CACHE_NAME = 'fcapt-portal-v3';
 const ASSETS_TO_CACHE = [
   'index.html',
   'student_portal.html',
   'lecturer_dashboard.html',
+  'auth.js',
   'logo.svg',
   'logo.png',
   'https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap',
