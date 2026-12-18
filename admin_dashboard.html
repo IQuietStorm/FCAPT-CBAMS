@@ -79,6 +79,7 @@
             <button class="btn-action" onclick="addUser()">Create Profile</button>
 
             <h3 class="card-title card-title--spaced">User Management</h3>
+            <p id="user-management-notice" class="user-management-notice hidden" role="status"></p>
             <div class="table-wrap">
                 <table id="user-table">
                     <thead><tr><th>Full Name</th><th>ID / Reg Number</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
@@ -235,7 +236,10 @@
 
         async function loadUsers() {
             const list = document.getElementById('user-list');
+            const notice = document.getElementById('user-management-notice');
             list.replaceChildren();
+            notice.classList.add('hidden');
+            notice.textContent = '';
             if (currentAdmin?.role !== 'admin') {
                 const row = list.insertRow();
                 const cell = row.insertCell();
@@ -244,12 +248,29 @@
                 return;
             }
 
-            const { data: users, error } = await supabaseClient
+            const fetchUsers = (includeSuspension) => supabaseClient
                 .from('profiles')
-                .select('id, full_name, reg_num, role, program, student_class, is_suspended')
+                .select(`id, full_name, reg_num, role, program, student_class${includeSuspension ? ', is_suspended' : ''}`)
                 .order('role')
                 .order('full_name');
 
+            let suspensionAvailable = true;
+            let result = await fetchUsers(true);
+            const suspensionColumnMissing = result.error
+                && /is_suspended/i.test(result.error.message || '')
+                && (
+                    result.error.code === '42703'
+                    || result.error.code === 'PGRST204'
+                    || /does not exist|not found|schema cache|could not find/i.test(result.error.message)
+                );
+            if (suspensionColumnMissing) {
+                suspensionAvailable = false;
+                result = await fetchUsers(false);
+                notice.textContent = 'Suspension is unavailable until this migration is run in Supabase SQL Editor: ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS is_suspended boolean NOT NULL DEFAULT false;';
+                notice.classList.remove('hidden');
+            }
+
+            const { data: users, error } = result;
             if (error) {
                 const row = list.insertRow();
                 const cell = row.insertCell();
@@ -274,8 +295,8 @@
 
                 const statusCell = row.insertCell();
                 const status = document.createElement('span');
-                status.className = `user-status ${user.is_suspended ? 'user-status--suspended' : 'user-status--active'}`;
-                status.textContent = user.is_suspended ? 'Suspended' : 'Active';
+                status.className = `user-status ${!suspensionAvailable ? 'user-status--unavailable' : user.is_suspended ? 'user-status--suspended' : 'user-status--active'}`;
+                status.textContent = !suspensionAvailable ? 'Not configured' : user.is_suspended ? 'Suspended' : 'Active';
                 statusCell.append(status);
 
                 const actionsCell = row.insertCell();
@@ -287,8 +308,10 @@
                 suspensionButton.dataset.userId = user.id;
                 suspensionButton.dataset.suspended = String(Boolean(user.is_suspended));
                 suspensionButton.textContent = user.is_suspended ? 'Restore' : 'Suspend';
-                suspensionButton.disabled = protectedUser;
-                suspensionButton.title = protectedUser ? 'Admin accounts cannot be suspended' : '';
+                suspensionButton.disabled = protectedUser || !suspensionAvailable;
+                suspensionButton.title = !suspensionAvailable
+                    ? 'Run the is_suspended column migration to enable suspension'
+                    : protectedUser ? 'Admin accounts cannot be suspended' : '';
 
                 const deleteButton = document.createElement('button');
                 deleteButton.type = 'button';
