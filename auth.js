@@ -54,7 +54,7 @@ window.fcaptGetProfile = async (client) => {
     const { data: profile, error } = await client
         .from('profiles')
         .select('id, reg_num, full_name, reg_num, role, program, student_class, is_suspended')
-        .eq('reg_num', session.user.id)
+        .eq('id', session.user.id)
         .maybeSingle();
     return { profile, error };
 };
