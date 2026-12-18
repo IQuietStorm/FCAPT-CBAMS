@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fcapt-portal-v5';
+const CACHE_NAME = 'fcapt-portal-v6';
 const ASSETS_TO_CACHE = [
   'index.html',
   'admin_dashboard.html',

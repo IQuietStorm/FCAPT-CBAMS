@@ -177,10 +177,24 @@ h1, h2, h3, h4 {
     to { opacity: 1; transform: translateY(0) rotateX(1deg) scale(1); }
 }
 
-.page-login .login-card h2 {
+.page-login .login-eyebrow {
+    margin: 0 0 0.6rem;
     color: var(--fcapt-primary);
-    font-size: 1.25rem;
-    margin: 0 0 1.5rem;
+    font-size: 0.65rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    line-height: 1.5;
+}
+
+.page-login .login-card h1 {
+    color: var(--fcapt-primary);
+    font-size: clamp(1.7rem, 6vw, 2rem);
+    margin: 0;
+}
+
+.page-login .login-intro {
+    margin: 0.45rem 0 1.7rem;
+    color: var(--text-muted);
 }
 
 .page-login .input-group { margin-bottom: 1.1rem; text-align: left; }

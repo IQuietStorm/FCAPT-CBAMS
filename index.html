@@ -10,40 +10,7 @@
 
     <title>FCAPT Portal | Login</title>
 
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-
-    <style>
-
-        :root { --fcapt-primary: #1e4620; --fcapt-bg: #f8fafc; --card-bg: #ffffff; --text-main: #1e293b; --border-color: #e2e8f0; }
-
-        [data-theme="dark"] { --fcapt-bg: #0f172a; --card-bg: #1e293b; --text-main: #f1f5f9; --border-color: #334155; }
-
-        body { font-family: 'Inter', sans-serif; background: var(--fcapt-bg); color: var(--text-main); display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; transition: 0.3s; padding: 16px; box-sizing: border-box; }
-
-        .card { background: var(--card-bg); padding: 2.5rem; border-radius: 16px; border: 1px solid var(--border-color); width: 100%; max-width: 380px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); text-align: center; }
-
-        .input-group { margin-bottom: 1.2rem; text-align: left; }
-
-        label { display: block; margin-bottom: 8px; font-weight: 600; font-size: 0.85rem; color: #64748b; }
-
-        input, select { width: 100%; padding: 12px; border: 1.5px solid var(--border-color); border-radius: 8px; background: var(--card-bg); color: var(--text-main); box-sizing: border-box; }
-
-        .btn { width: 100%; background: var(--fcapt-primary); color: white; padding: 14px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; }
-
-        .modal { display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); }
-
-        .modal-content { background: var(--card-bg); margin: 10vh auto; padding: 30px; border-radius: 12px; width: 92%; max-width: 400px; text-align: left; }
-
-        .theme-toggle { position: fixed; bottom: 20px; right: 20px; width: 45px; height: 45px; border-radius: 50%; background: var(--fcapt-primary); color: white; border: none; cursor: pointer; z-index: 1000; }
-
-        .logo { height: 80px; margin-bottom: 15px; }
-
-        @media (max-width: 480px) {
-            .card { padding: 1.25rem; border-radius: 14px; }
-            .logo { height: 64px; }
-            .theme-toggle { bottom: 14px; right: 14px; width: 42px; height: 42px; }
-        }
-    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 
 </head>
@@ -52,32 +19,35 @@
 
     <div class="card login-card">
 
-        <img src="logo.png" alt="FCAPT Logo" class="logo">
-
-        <h2 style="color: var(--fcapt-primary); margin-bottom: 20px;">FCAPT PORTAL | LOGIN</h2>
+        <img src="logo.svg" alt="FCAPT Logo" class="logo">
+        <p class="login-eyebrow">FEDERAL COLLEGE OF ANIMAL HEALTH AND PRODUCTION TECHNOLOGY</p>
+        <h1>Welcome back</h1>
+        <p class="login-intro">Sign in to continue to your FCAPT portal.</p>
 
         <form id="loginForm">
-
             <div class="input-group">
-
-                <label>ID Number</label>
-
-                <input type="text" id="reg_num" placeholder="Enter ID" required>
-
+                <label for="reg_num">ID Number</label>
+                <input type="text" id="reg_num" name="username" placeholder="Enter your ID number" autocomplete="username" required>
             </div>
-
             <div class="input-group">
-
-                <label>Password</label>
-
-                <input type="password" id="password" required>
-
+                <label for="password">Password</label>
+                <div class="password-field">
+                    <input type="password" id="password" name="password" autocomplete="current-password" required>
+                    <button class="password-toggle" id="passwordToggle" type="button" aria-label="Show password" aria-pressed="false" aria-controls="password">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path>
+                            <circle cx="12" cy="12" r="3"></circle>
+                            <path class="eye-slash" d="m4 4 16 16"></path>
+                        </svg>
+                    </button>
+                </div>
             </div>
-
+            <label class="remember-option" for="rememberMe">
+                <input type="checkbox" id="rememberMe" name="remember">
+                <span>Remember me</span>
+            </label>
             <button type="submit" class="btn">Sign In</button>
-
         </form>
-
     </div>
 
 
@@ -114,12 +84,12 @@
 
     </div>
 
-    <button class="theme-toggle" onclick="toggleTheme()">🌓</button>
+    <button class="theme-toggle" type="button" onclick="toggleTheme()" aria-label="Toggle dark mode" title="Toggle theme">🌓</button>
 
 
 
-    <script src="auth.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="auth.js"></script>
 
     <script>
 
@@ -127,7 +97,7 @@
 
         const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZoaW9wZWNxcnNpZGp4dHBlaXh1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1OTI1NzEsImV4cCI6MjExMzE2ODU3MX0.1YTdmmsYLXctwepdjTmfT1wJZHKkPo6ZtGF-n6nKOs4';
 
-        const supabaseClient = supabase.createClient(SB_URL, SB_KEY);
+        let supabaseClient = null;
 
         let activeUser = null;
 
@@ -149,7 +119,8 @@
             setTheme(saved || (prefersDark ? 'dark' : 'light'));
         })();
 
-
+        document.getElementById('rememberMe').checked =
+            localStorage.getItem('fcapt_remember_me') === 'true';
 
         document.getElementById('loginForm').addEventListener('submit', async (e) => {
 
@@ -158,6 +129,8 @@
             submitButton.disabled = true;
 
             try {
+                window.fcaptSetRememberMe(document.getElementById('rememberMe').checked);
+                supabaseClient = window.fcaptCreateSupabaseClient(SB_URL, SB_KEY);
                 const regNum = document.getElementById('reg_num').value.trim();
                 const email = await window.fcaptAuthEmailForRegNum(regNum);
                 const { error: signInError } = await supabaseClient.auth.signInWithPassword({
@@ -182,7 +155,7 @@
                 }
 
                 activeUser = profile;
-                localStorage.setItem('fcapt_user', JSON.stringify(profile));
+                window.fcaptSetStoredUser(profile);
                 if (profile.role === 'student' && !profile.program) {
                     document.getElementById('profileModal').style.display = 'block';
                 } else {
@@ -194,6 +167,15 @@
                 submitButton.disabled = false;
             }
 
+        });
+
+        document.getElementById('passwordToggle').addEventListener('click', (event) => {
+            const passwordInput = document.getElementById('password');
+            const toggle = event.currentTarget;
+            const isVisible = passwordInput.type === 'text';
+            passwordInput.type = isVisible ? 'password' : 'text';
+            toggle.setAttribute('aria-pressed', String(!isVisible));
+            toggle.setAttribute('aria-label', isVisible ? 'Show password' : 'Hide password');
         });
 
 
@@ -212,7 +194,7 @@
 
             activeUser.program = p; activeUser.student_class = c;
 
-            localStorage.setItem('fcapt_user', JSON.stringify(activeUser));
+            window.fcaptSetStoredUser(activeUser);
 
             redirect(activeUser);
 

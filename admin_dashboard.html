@@ -164,10 +164,11 @@
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="auth.js"></script>
     <script>
         const SB_URL = 'https://fhiopecqrsidjxtpeixu.supabase.co';
         const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZoaW9wZWNxcnNpZGp4dHBlaXh1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1OTI1NzEsImV4cCI6MjExMzE2ODU3MX0.1YTdmmsYLXctwepdjTmfT1wJZHKkPo6ZtGF-n6nKOs4';
-        const supabaseClient = supabase.createClient(SB_URL, SB_KEY);
+        const supabaseClient = window.fcaptCreateSupabaseClient(SB_URL, SB_KEY);
 
         function setTheme(theme) {
             document.documentElement.setAttribute('data-theme', theme);

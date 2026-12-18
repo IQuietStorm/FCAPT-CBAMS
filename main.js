@@ -38,7 +38,10 @@ function injectThemeButton() {
 // --- PRIVILEGE ROUTER SECURITY GUARD ---
 function checkAuth() {
     const path = window.location.pathname;
-    const user = JSON.parse(localStorage.getItem('fcapt_user'));
+    const userStorage = localStorage.getItem('fcapt_remember_me') === 'false'
+        ? sessionStorage
+        : localStorage;
+    const user = JSON.parse(userStorage.getItem('fcapt_user'));
 
     // If active inside authentication terminal screen
     if (path.includes('index.html') || path === '/' || path.endsWith('/')) {
@@ -60,5 +63,6 @@ function redirectUser(user) {
 
 function logout() {
     localStorage.removeItem('fcapt_user');
+    sessionStorage.removeItem('fcapt_user');
     window.location.href = 'index.html';
 }

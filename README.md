@@ -4,6 +4,9 @@ A system of marking attendance and saving it on the cloud
 ## Logo
 Place your institutional logo as `logo.png` in the project root (optional). The app ships with `logo.svg` and uses it on the login page and dashboard headers.
 
+## Login session
+Select **Remember me** to keep the login session in browser storage across visits. If it is not selected, the session is limited to the current browser tab and is cleared when that tab is closed. The password visibility control only reveals the password on screen; browser password managers can save credentials using the standard login form fields.
+
 ## Lecturer presence notifications
 When a student marks presence in the student portal, the assigned lecturer is notified on `lecturer_dashboard.html` via:
 - Real-time attendance inserts (Supabase Realtime)
