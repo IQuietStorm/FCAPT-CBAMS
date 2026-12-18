@@ -1,6 +1,6 @@
 /**
- * FCAPT Global Logic
- * Handles Theme Persistence & Authentication Guard
+ * FCAPT Global Shared Scripts Logic
+ * Manages UI Custom Themes & Intercepts Unauthorized Routes
  */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -9,8 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
     checkAuth();
 });
 
-// --- THEME MANAGEMENT ---
-
+// --- CUSTOM THEME INTERACTION ---
 function initTheme() {
     const savedTheme = localStorage.getItem('fcapt_theme') || 'light';
     document.documentElement.setAttribute('data-theme', savedTheme);
@@ -26,6 +25,8 @@ function toggleNightMode() {
 }
 
 function injectThemeButton() {
+    // Avoid double inclusion if component exists natively inside structure
+    if (document.querySelector('.theme-toggle')) return;
     const btn = document.createElement('button');
     btn.className = 'theme-toggle';
     btn.innerHTML = '🌓';
@@ -34,19 +35,18 @@ function injectThemeButton() {
     document.body.appendChild(btn);
 }
 
-// --- AUTHENTICATION & UTILITIES ---
-
+// --- PRIVILEGE ROUTER SECURITY GUARD ---
 function checkAuth() {
     const path = window.location.pathname;
-    const user = JSON.parse(localStorage.getItem('fcapt_user') || sessionStorage.getItem('fcapt_user'));
+    const user = JSON.parse(localStorage.getItem('fcapt_user'));
 
-    // If on login page and already logged in, skip to dashboard
-    if (path.includes('index.html') || path === '/') {
+    // If active inside authentication terminal screen
+    if (path.includes('index.html') || path === '/' || path.endsWith('/')) {
         if (user) redirectUser(user);
         return;
     }
 
-    // If on dashboard and not logged in, kick to login
+    // If browsing structural data without session token attributes
     if (!user) {
         window.location.href = 'index.html';
     }
@@ -60,14 +60,5 @@ function redirectUser(user) {
 
 function logout() {
     localStorage.removeItem('fcapt_user');
-    sessionStorage.removeItem('fcapt_user');
     window.location.href = 'index.html';
-}
-
-/**
- * Utility: Format dates to local readability
- */
-function formatDate(dateString) {
-    const options = { year: 'numeric', month: 'short', day: 'numeric' };
-    return new Date(dateString).toLocaleDateString(undefined, options);
 }
