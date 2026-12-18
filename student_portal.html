@@ -4,56 +4,98 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Student Portal | FCAPT</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --fcapt-primary: #1e4620;
+            --danger: #be123c;
+            --fcapt-bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+        }
+
+        [data-theme="dark"] {
+            --fcapt-bg: #0b1220;
+            --card-bg: #111c2e;
+            --text-main: #f1f5f9;
+            --text-muted: #a3b2c7;
+            --border-color: #22314a;
+        }
+
+        body { font-family: 'Inter', sans-serif; background: var(--fcapt-bg); margin: 0; color: var(--text-main); }
+        .header { background: var(--fcapt-primary); color: white; padding: 1.2rem 2rem; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .header-actions { display: flex; align-items: center; gap: 10px; }
+        .icon-btn { width: 40px; height: 40px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.7); background: transparent; color: white; cursor: pointer; }
+        .container { max-width: 800px; margin: 2rem auto; padding: 0 20px; }
+        .card { background: var(--card-bg); padding: 25px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 20px; border: 1px solid var(--border-color); }
+        .course-item { display: flex; justify-content: space-between; align-items: center; padding: 15px 0; border-bottom: 1px solid rgba(148,163,184,0.22); gap: 12px; }
+        .progress-bar { background: rgba(148,163,184,0.22); border-radius: 99px; height: 10px; width: 140px; overflow: hidden; margin-left: 10px; flex: 0 0 auto; }
+        .progress-inner { background: var(--fcapt-primary); height: 100%; transition: width 0.8s; }
+        select, .btn-mark { width: 100%; padding: 14px; margin-top: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-main); box-sizing: border-box; }
+        .btn-mark { background: var(--fcapt-primary); color: white; border: none; font-weight: 700; cursor: pointer; }
+
+        @media (max-width: 720px) {
+            .header { padding: 1rem 1rem; }
+            .container { margin: 1.25rem auto; padding: 0 12px; }
+            .card { padding: 16px; }
+            .course-item { flex-direction: column; align-items: flex-start; }
+            .progress-bar { width: 100%; margin-left: 0; }
+        }
+    </style>
 </head>
 <body>
-    <header class="header header--portal">
-        <div class="header-brand">
-            <img src="logo.png" alt="FCAPT Logo" class="header-logo">
-            <div class="header-brand-text">
-                <h2 id="user-name">Loading Profile...</h2>
-                <small id="profile-info">Verification active</small>
-            </div>
+    <header class="header">
+        <div>
+            <h2 id="user-name" style="margin:0">...</h2>
+            <small id="profile-info" style="opacity:0.9;">...</small>
         </div>
         <div class="header-actions">
-            <button type="button" class="btn-logout" onclick="logout()">Logout</button>
+            <button class="icon-btn" type="button" onclick="toggleTheme()" aria-label="Toggle dark mode" title="Toggle theme">🌓</button>
+            <button onclick="logout()" style="background:none; border:1px solid white; color:white; padding:5px 10px; cursor:pointer; border-radius:4px;">Logout</button>
         </div>
     </header>
-
-    <main class="container container--narrow">
+    <main class="container">
         <div class="card">
-            <h3 class="card-title">Daily Lecture Check-in</h3>
-            <div class="input-group">
-                <label for="course-select">Select Target Course Module</label>
-                <select id="course-select"></select>
-            </div>
-            <button type="button" class="btn" onclick="markAtt()" style="width: 100%;">Record My Presence</button>
+            <h3 style="margin-top:0; color:var(--fcapt-primary);">My Attendance</h3>
+            <div id="attendance-list">Loading...</div>
         </div>
-
         <div class="card">
-            <h3 class="card-title">My Tracked Core Courses Attendance</h3>
-            <div id="attendance-list">Loading performance rows...</div>
+            <h3>Daily Check-in</h3>
+            <select id="course-select"><option value="">-- Choose Course --</option></select>
+            <button class="btn-mark" onclick="markAtt()">Mark Presence</button>
         </div>
     </main>
-
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="main.js"></script>
     <script>
         const SB_URL = 'https://fhiopecqrsidjxtpeixu.supabase.co';
         const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZoaW9wZWNxcnNpZGp4dHBlaXh1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1OTI1NzEsImV4cCI6MjExMzE2ODU3MX0.1YTdmmsYLXctwepdjTmfT1wJZHKkPo6ZtGF-n6nKOs4';
         const supabaseClient = supabase.createClient(SB_URL, SB_KEY);
-        
-        let user = JSON.parse(localStorage.getItem('fcapt_user'));
-        let totalWeeks = 12;
-        let currentWeek = 1;
+        const user = JSON.parse(localStorage.getItem('fcapt_user'));
+        let currentWeek = 1; let totalWeeks = 12;
+
+        function setTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            localStorage.setItem('fcapt_theme', theme);
+        }
+
+        function toggleTheme() {
+            const current = document.documentElement.getAttribute('data-theme');
+            setTheme(current === 'dark' ? 'light' : 'dark');
+        }
+
+        (function initTheme() {
+            const saved = localStorage.getItem('fcapt_theme');
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            setTheme(saved || (prefersDark ? 'dark' : 'light'));
+        })();
 
         async function init() {
-            if(!user) return;
+            if (!user) window.location.href = 'index.html';
             document.getElementById('user-name').innerText = user.full_name;
-            document.getElementById('profile-info').innerText = `${user.reg_num} | ${user.program} [${user.student_class}]`;
+            document.getElementById('profile-info').innerText = `${user.program} • ${user.student_class}`;
 
-            // Calculate active timeline variables
             const { data: settings } = await supabaseClient.from('settings').select('*').single();
             const start = new Date(settings.resumption_date);
             const end = new Date(settings.semester_end_date);
@@ -63,41 +105,25 @@
             const { data: courses } = await supabaseClient.from('courses').select('*');
             const { data: att } = await supabaseClient.from('attendance').select('course_id').eq('student_id', user.id);
             
-            const listContainer = document.getElementById('attendance-list');
-            const selectContainer = document.getElementById('course-select');
-            listContainer.innerHTML = '';
-            selectContainer.innerHTML = '';
-
+            const list = document.getElementById('attendance-list');
+            const sel = document.getElementById('course-select');
+            list.innerHTML = '';
             courses.forEach(c => {
                 const count = att.filter(a => a.course_id === c.id).length;
                 const p = Math.round((count / totalWeeks) * 100);
-                const isShortfall = (p < 75 && currentWeek >= 9);
-
-                listContainer.innerHTML += `
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; padding:0.5rem; border-bottom:1px solid var(--border-color);">
-                        <div>
-                            <strong>${c.course_code}</strong> - <span style="font-size:0.85rem; color:var(--text-muted);">${c.course_title}</span>
-                            ${isShortfall ? '<br><span class="status-badge status-danger">SHORTFALL ALERT</span>' : ''}
-                        </div>
-                        <div><span class="status-badge ${p >= 75 ? 'status-success' : 'status-danger'}">${p}%</span></div>
-                    </div>`;
-                
-                selectContainer.innerHTML += `<option value="${c.id}">${c.course_code} - ${c.course_title}</option>`;
+                list.innerHTML += `<div class="course-item">
+                    <div><strong>${c.course_code}</strong><br>${p < 75 && currentWeek >= 9 ? '<span style="color:var(--danger); font-size:0.7rem;">SHORTFALL</span>' : ''}</div>
+                    <div style="display:flex; align-items:center;"><span>${p}%</span><div class="progress-bar"><div class="progress-inner" style="width:${p}%"></div></div></div>
+                </div>`;
+                sel.innerHTML += `<option value="${c.id}">${c.course_code}</option>`;
             });
         }
-
         async function markAtt() {
             const cid = document.getElementById('course-select').value;
-            const { error } = await supabaseClient.from('attendance').insert([
-                { student_id: user.id, course_id: cid, week_number: currentWeek }
-            ]);
-            if(!error) { 
-                alert("Attendance recorded securely."); 
-                location.reload(); 
-            } else { 
-                alert("Error: Record for this week's session already exists."); 
-            }
+            const { error } = await supabaseClient.from('attendance').insert([{ student_id: user.id, course_id: cid, week_number: currentWeek }]);
+            if(!error) { alert("Check-in recorded."); location.reload(); }
         }
+        function logout() { localStorage.clear(); window.location.href = 'index.html'; }
         init();
     </script>
 </body>

@@ -4,138 +4,247 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Lecturer Dashboard | FCAPT</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --fcapt-primary: #1e4620;
+            --fcapt-bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --danger: #be123c;
+            --success: #15803d;
+            --table-head-bg: #f8fafc;
+        }
+
+        [data-theme="dark"] {
+            --fcapt-bg: #0b1220;
+            --card-bg: #111c2e;
+            --text-main: #f1f5f9;
+            --text-muted: #a3b2c7;
+            --border-color: #22314a;
+            --table-head-bg: #0f172a;
+        }
+
+        body { font-family: 'Inter', sans-serif; background: var(--fcapt-bg); margin: 0; color: var(--text-main); }
+        .header { background: var(--fcapt-primary); color: white; padding: 1.2rem 2rem; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .header-actions { display: flex; align-items: center; gap: 10px; }
+        .icon-btn { width: 40px; height: 40px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.7); background: transparent; color: white; cursor: pointer; }
+        .container { max-width: 1000px; margin: 2rem auto; padding: 0 20px; }
+        .card { background: var(--card-bg); padding: 25px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); border: 1px solid var(--border-color); }
+        .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 10px; border: 1px solid var(--border-color); }
+        table { width: 100%; border-collapse: collapse; min-width: 720px; }
+        th, td { text-align: left; padding: 12px; border-bottom: 1px solid rgba(148,163,184,0.22); }
+        th { background: var(--table-head-bg); color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; }
+        .badge { padding: 4px 10px; border-radius: 99px; font-size: 0.75rem; font-weight: bold; }
+        .badge.danger { background: #fff1f2; color: var(--danger); }
+        .badge.success { background: #f0fdf4; color: var(--success); }
+
+        .filters {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: end;
+            margin: 14px 0 14px 0;
+        }
+        .filters .field { display: flex; flex-direction: column; gap: 6px; min-width: 180px; }
+        .filters label { font-size: 0.78rem; color: var(--text-muted); font-weight: 600; }
+        .filters select {
+            border: 1px solid var(--border-color);
+            background: var(--card-bg);
+            color: var(--text-main);
+            border-radius: 10px;
+            padding: 10px 12px;
+            outline: none;
+        }
+        .filters button {
+            border: 1px solid var(--border-color);
+            background: transparent;
+            color: var(--text-main);
+            border-radius: 10px;
+            padding: 10px 12px;
+            cursor: pointer;
+            height: 40px;
+        }
+
+        @media (max-width: 720px) {
+            .header { padding: 1rem 1rem; }
+            .container { margin: 1.25rem auto; padding: 0 12px; }
+            .card { padding: 16px; }
+        }
+    </style>
 </head>
 <body>
-    <header class="header header--portal">
-        <div class="header-brand">
-            <img src="logo.png" alt="FCAPT Logo" class="header-logo">
-            <div class="header-brand-text">
-                <h2 id="lec-name">Welcome Instructor</h2>
-                <small id="week-info">Calculating system timeline...</small>
-            </div>
+    <header class="header">
+        <div>
+            <h2 id="lec-name" style="margin:0">...</h2>
+            <small id="week-info" style="opacity:0.9;">...</small>
         </div>
         <div class="header-actions">
-            <button type="button" class="btn-logout" onclick="logout()">Logout</button>
+            <button class="icon-btn" type="button" onclick="toggleTheme()" aria-label="Toggle dark mode" title="Toggle theme">🌓</button>
+            <button onclick="logout()" style="background:none; border:1px solid white; color:white; padding:5px 10px; cursor:pointer; border-radius:4px;">Logout</button>
         </div>
     </header>
-
     <main class="container">
-        <div class="card" style="display:flex; gap:1rem; flex-wrap:wrap; align-items:flex-end;">
-            <div class="input-group" style="flex:1; min-width:200px;">
-                <label for="fl-class">Filter by Class Level</label>
-                <select id="fl-class"><option value="">All Levels</option></select>
+        <div class="card">
+            <h3 style="margin-top:0; color:var(--fcapt-primary);">Student Attendance Report</h3>
+            <div class="filters" aria-label="Filters">
+                <div class="field">
+                    <label for="filter-class">Class</label>
+                    <select id="filter-class">
+                        <option value="">All</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="filter-course">Course</label>
+                    <select id="filter-course">
+                        <option value="">All</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="filter-program">Program</label>
+                    <select id="filter-program">
+                        <option value="">All</option>
+                    </select>
+                </div>
+                <button id="filters-reset" type="button">Reset</button>
             </div>
-            <div class="input-group" style="flex:1; min-width:200px;">
-                <label for="fl-course">Filter by Course</label>
-                <select id="fl-course"><option value="">All Courses</option></select>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Student & Class</th><th>Course</th><th>Stats</th><th>Status</th></tr></thead>
+                    <tbody id="report-body"></tbody>
+                </table>
             </div>
-            <button type="button" class="btn" id="reset-filters">Reset View Filters</button>
-        </div>
-
-        <div class="card table-responsive">
-            <h3 class="card-title">Student Performance and Attendance Metric Registry</h3>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Student Name</th>
-                        <th>Reg Number</th>
-                        <th>Designation</th>
-                        <th>Course Code</th>
-                        <th>Logs</th>
-                        <th>Ratio %</th>
-                        <th>Compliance Status</th>
-                    </tr>
-                </thead>
-                <tbody id="report-tbody">
-                    <tr><td colspan="7">Running analysis calculations...</td></tr>
-                </tbody>
-            </table>
         </div>
     </main>
-
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="main.js"></script>
     <script>
         const SB_URL = 'https://fhiopecqrsidjxtpeixu.supabase.co';
         const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZoaW9wZWNxcnNpZGp4dHBlaXh1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1OTI1NzEsImV4cCI6MjExMzE2ODU3MX0.1YTdmmsYLXctwepdjTmfT1wJZHKkPo6ZtGF-n6nKOs4';
         const supabaseClient = supabase.createClient(SB_URL, SB_KEY);
-        
-        let user = JSON.parse(localStorage.getItem('fcapt_user'));
-        let totalWeeks = 12;
-        let currentWeek = 1;
+        const user = JSON.parse(localStorage.getItem('fcapt_user'));
+
+        function setTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            localStorage.setItem('fcapt_theme', theme);
+        }
+
+        function toggleTheme() {
+            const current = document.documentElement.getAttribute('data-theme');
+            setTheme(current === 'dark' ? 'light' : 'dark');
+        }
+
+        (function initTheme() {
+            const saved = localStorage.getItem('fcapt_theme');
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            setTheme(saved || (prefersDark ? 'dark' : 'light'));
+        })();
 
         async function init() {
-            if(!user) return;
-            document.getElementById('lec-name').innerText = `Instructor: ${user.full_name}`;
+            if (!user) window.location.href = 'index.html';
+            document.getElementById('lec-name').innerText = "Lec. " + user.full_name;
+
+            const filterClassEl = document.getElementById('filter-class');
+            const filterCourseEl = document.getElementById('filter-course');
+            const filterProgramEl = document.getElementById('filter-program');
+            const resetFiltersEl = document.getElementById('filters-reset');
 
             const { data: settings } = await supabaseClient.from('settings').select('*').single();
             const start = new Date(settings.resumption_date);
             const end = new Date(settings.semester_end_date);
-            totalWeeks = Math.ceil((end - start) / (7 * 24 * 60 * 60 * 1000));
-            currentWeek = Math.max(1, Math.ceil((new Date() - start) / (7 * 24 * 60 * 60 * 1000)));
-            document.getElementById('week-info').innerText = `Active Academic Timeline: Week ${currentWeek} of ${totalWeeks}`;
+            const totalWeeks = Math.ceil((end - start) / (7 * 24 * 60 * 60 * 1000));
+            document.getElementById('week-info').innerText = `Total Semester Duration: ${totalWeeks} Weeks`;
 
+            const { data: myCourses } = await supabaseClient.from('courses').select('*').eq('lecturer_id', user.id);
+            const { data: att } = await supabaseClient.from('attendance').select('*').in('course_id', myCourses.map(c => c.id));
             const { data: students } = await supabaseClient.from('profiles').select('*').eq('role', 'student');
-            const { data: courses } = await supabaseClient.from('courses').select('*');
-            const { data: attendance } = await supabaseClient.from('attendance').select('*');
 
-            const tbody = document.getElementById('report-tbody');
-            tbody.innerHTML = '';
+            const tbody = document.getElementById('report-body');
+            const fragment = document.createDocumentFragment();
+            const classSet = new Set();
+            const courseSet = new Set();
+            const programSet = new Set();
 
-            const classSet = new Set(), courseSet = new Set();
+            function safeText(v) {
+                return (v === null || v === undefined) ? '' : String(v);
+            }
 
-            students.forEach(student => {
-                courses.forEach(course => {
-                    const logs = attendance.filter(a => a.student_id === student.id && a.course_id === course.id);
-                    const count = logs.length;
+            students.forEach(s => {
+                myCourses.forEach(c => {
+                    const count = att.filter(a => a.student_id === s.id && a.course_id === c.id).length;
+                    if (count <= 0) return;
+
+                    const program = safeText(s.program).trim();
+                    const studentClass = safeText(s.student_class).trim();
+                    const courseCode = safeText(c.course_code).trim();
+
+                    if (studentClass) classSet.add(studentClass);
+                    if (courseCode) courseSet.add(courseCode);
+                    if (program) programSet.add(program);
+
                     const p = Math.round((count / totalWeeks) * 100);
-                    const shortfall = (p < 75 && currentWeek >= 9);
-
-                    if(student.student_class) classSet.add(student.student_class);
-                    if(course.course_code) courseSet.add(course.course_code);
-
                     const tr = document.createElement('tr');
-                    tr.dataset.class = student.student_class || '';
-                    tr.dataset.course = course.course_code || '';
-
+                    tr.dataset.class = studentClass;
+                    tr.dataset.course = courseCode;
+                    tr.dataset.program = program;
                     tr.innerHTML = `
-                        <td>${student.full_name}</td>
-                        <td>${student.reg_num}</td>
-                        <td>${student.student_class || 'N/A'}</td>
-                        <td>${course.course_code}</td>
-                        <td>${count} / ${totalWeeks}</td>
-                        <td><strong>${p}%</strong></td>
-                        <td><span class="status-badge ${shortfall ? 'status-danger' : 'status-success'}">${shortfall ? 'SHORTFALL' : 'COMPLIANT'}</span></td>
+                        <td><strong>${safeText(s.full_name)}</strong><br><small style="color:var(--text-muted)">${program} (${studentClass})</small></td>
+                        <td>${courseCode}</td>
+                        <td>${p}% (${count}/${totalWeeks})</td>
+                        <td><span class="badge ${p < 75 ? 'danger' : 'success'}">${p < 75 ? 'Shortfall' : 'Eligible'}</span></td>
                     `;
-                    tbody.appendChild(tr);
+                    fragment.appendChild(tr);
                 });
             });
 
-            // Populate filtering variables dynamically
-            const filterClass = document.getElementById('fl-class');
-            const filterCourse = document.getElementById('fl-course');
-            
-            classSet.forEach(c => filterClass.innerHTML += `<option value="${c}">${c}</option>`);
-            courseSet.forEach(co => filterCourse.innerHTML += `<option value="${co}">${co}</option>`);
+            tbody.innerHTML = '';
+            tbody.appendChild(fragment);
+
+            function fillSelect(selectEl, values) {
+                const current = selectEl.value;
+                selectEl.querySelectorAll('option:not([value=""])').forEach(o => o.remove());
+                values
+                    .filter(Boolean)
+                    .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
+                    .forEach(v => {
+                        const opt = document.createElement('option');
+                        opt.value = v;
+                        opt.textContent = v;
+                        selectEl.appendChild(opt);
+                    });
+                selectEl.value = current;
+            }
+
+            fillSelect(filterClassEl, Array.from(classSet));
+            fillSelect(filterCourseEl, Array.from(courseSet));
+            fillSelect(filterProgramEl, Array.from(programSet));
 
             function applyFilters() {
-                const cls = filterClass.value;
-                const crs = filterCourse.value;
+                const cls = filterClassEl.value;
+                const course = filterCourseEl.value;
+                const program = filterProgramEl.value;
+
                 Array.from(tbody.querySelectorAll('tr')).forEach(tr => {
-                    const match = (!cls || tr.dataset.class === cls) && (!crs || tr.dataset.course === crs);
-                    tr.style.display = match ? '' : 'none';
+                    const ok =
+                        (!cls || tr.dataset.class === cls) &&
+                        (!course || tr.dataset.course === course) &&
+                        (!program || tr.dataset.program === program);
+                    tr.style.display = ok ? '' : 'none';
                 });
             }
-            filterClass.addEventListener('change', applyFilters);
-            filterCourse.addEventListener('change', applyFilters);
-            document.getElementById('reset-filters').addEventListener('click', () => {
-                filterClass.value = '';
-                filterCourse.value = '';
+
+            filterClassEl.addEventListener('change', applyFilters);
+            filterCourseEl.addEventListener('change', applyFilters);
+            filterProgramEl.addEventListener('change', applyFilters);
+            resetFiltersEl.addEventListener('click', () => {
+                filterClassEl.value = '';
+                filterCourseEl.value = '';
+                filterProgramEl.value = '';
                 applyFilters();
             });
         }
+        function logout() { localStorage.clear(); window.location.href = 'index.html'; }
         init();
     </script>
 </body>
