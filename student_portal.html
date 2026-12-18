@@ -38,7 +38,7 @@
         const SB_URL = 'https://loblicverqcijkqatvhs.supabase.co';
         const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxvYmxpY3ZlcnFjaWprcWF0dmhzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYxMTAyOTYsImV4cCI6MjA5MTY4NjI5Nn0.vV-rpPzniYgSTzBStfikL_SJc722-41ezkiJnI4nOPs';
         const supabaseClient = supabase.createClient(SB_URL, SB_KEY);
-        const user = JSON.parse(localStorage.getItem('fcapt_user'));
+        const user = JSON.parse(localStorage.getItem('fcapt_user') || sessionStorage.getItem('fcapt_user'));
         let currentWeek = 1;
         let totalWeeks = 12;
         let checkedCourseIdsThisWeek = new Set();
@@ -189,7 +189,11 @@
             alert('Check-in recorded.');
             location.reload();
         }
-        function logout() { localStorage.clear(); window.location.href = 'index.html'; }
+        function logout() {
+            localStorage.removeItem('fcapt_user');
+            sessionStorage.removeItem('fcapt_user');
+            window.location.href = 'index.html';
+        }
         init();
     </script>
 </body>

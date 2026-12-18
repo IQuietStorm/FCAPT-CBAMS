@@ -184,6 +184,56 @@ h1, h2, h3, h4 {
 }
 
 .page-login .input-group { margin-bottom: 1.1rem; text-align: left; }
+.password-field { position: relative; }
+.page-login .password-field input { padding-right: 3.1rem; }
+.password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 0.55rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    transform: translateY(-50%);
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: color var(--transition), background var(--transition);
+}
+.password-toggle:hover { color: var(--fcapt-primary); background: var(--fcapt-primary-light); }
+.password-toggle:focus-visible { outline: 2px solid var(--fcapt-primary); outline-offset: 2px; }
+.password-toggle svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.password-toggle .eye-slash { display: none; }
+.password-toggle[aria-pressed="true"] .eye-slash { display: block; }
+.remember-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin: -0.1rem 0 1rem;
+    color: var(--text-muted);
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.remember-option input {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--fcapt-primary);
+    cursor: pointer;
+}
 .page-login .btn { width: 100%; padding: 0.85rem; margin-top: 0.25rem; }
 
 /* Layout */

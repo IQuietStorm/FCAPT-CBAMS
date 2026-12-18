@@ -38,7 +38,7 @@ function injectThemeButton() {
 
 function checkAuth() {
     const path = window.location.pathname;
-    const user = JSON.parse(localStorage.getItem('fcapt_user'));
+    const user = JSON.parse(localStorage.getItem('fcapt_user') || sessionStorage.getItem('fcapt_user'));
 
     // If on login page and already logged in, skip to dashboard
     if (path.includes('index.html') || path === '/') {
@@ -60,6 +60,7 @@ function redirectUser(user) {
 
 function logout() {
     localStorage.removeItem('fcapt_user');
+    sessionStorage.removeItem('fcapt_user');
     window.location.href = 'index.html';
 }
 

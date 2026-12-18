@@ -226,7 +226,11 @@
             if(!error) alert("Semester timeline updated!");
         }
 
-        function logout() { localStorage.clear(); window.location.href = 'index.html'; }
+        function logout() {
+            localStorage.removeItem('fcapt_user');
+            sessionStorage.removeItem('fcapt_user');
+            window.location.href = 'index.html';
+        }
         
         // Initial setup for dates
         (async () => {
