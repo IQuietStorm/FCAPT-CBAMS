@@ -2,12 +2,17 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-profile-migration-secret",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-admin-bootstrap-secret, x-profile-migration-secret",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const supabaseUrl = Deno.env.get("SUPABASE_URL");
+if (!supabaseUrl) throw new Error("Missing SUPABASE_URL");
+
+const serviceRoleKey =
+  Deno.env.get("PROFILE_ADMIN_SERVICE_ROLE_KEY") ??
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+if (!serviceRoleKey) throw new Error("Missing PROFILE_ADMIN_SERVICE_ROLE_KEY or SUPABASE_SERVICE_ROLE_KEY");
 const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
@@ -139,6 +144,55 @@ Deno.serve(async (request) => {
   }
 
   const action = body.action;
+  if (action === "bootstrap-admin") {
+    const bootstrapSecret = Deno.env.get("ADMIN_BOOTSTRAP_SECRET");
+    if (!bootstrapSecret || request.headers.get("x-admin-bootstrap-secret") !== bootstrapSecret) {
+      return respond({ error: "Invalid bootstrap authorization" }, 401);
+    }
+
+    const username = typeof body.username === "string" ? body.username.trim() : "";
+    const password = typeof body.password === "string" ? body.password : "";
+    if (!username || password.length < 8) {
+      return respond({ error: "Provide a username and a password of at least 8 characters." }, 400);
+    }
+
+    const { data: existingProfiles, error: existingProfileError } = await supabaseAdmin
+      .from("profiles")
+      .select("id")
+      .eq("reg_num", username)
+      .limit(1);
+    if (existingProfileError) return respond({ error: existingProfileError.message }, 500);
+    if (existingProfiles?.length) {
+      return respond({ error: "A profile with that username already exists." }, 409);
+    }
+
+    const email = await authEmailForRegNum(username);
+    const { data: created, error: createError } = await supabaseAdmin.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: { reg_num: username },
+      app_metadata: { bootstrap_admin: true },
+    });
+    if (createError) return respond({ error: createError.message }, 400);
+
+    const { error: profileError } = await supabaseAdmin.from("profiles").insert({
+      auth_user_id: created.user.id,
+      full_name: username,
+      reg_num: username,
+      role: "admin",
+      is_suspended: false,
+    });
+    if (profileError) {
+      const { error: rollbackError } = await supabaseAdmin.auth.admin.deleteUser(created.user.id);
+      return respond({
+        error: profileError.message,
+        rollbackError: rollbackError?.message,
+      }, 400);
+    }
+    return respond({ success: true });
+  }
+
   if (action === "migrate") {
     const migrationSecret = Deno.env.get("PROFILE_MIGRATION_SECRET");
     if (!migrationSecret || request.headers.get("x-profile-migration-secret") !== migrationSecret) {

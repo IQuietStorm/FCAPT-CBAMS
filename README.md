@@ -115,7 +115,7 @@ with check (
 
 Before applying these policies, inspect existing `profiles` policies and remove any that grant broad access. RLS policies are additive by default.
 
-Use a maintenance window and back up the database first. Keep the updated frontend unpublished until every profile has migrated successfully; old browser-stored `fcapt_user` sessions are not trusted and users must sign in again. Enable the Email provider in Supabase Auth, then deploy the server-side function and set its secrets. Never put the service-role key in the browser.
+Use a maintenance window and back up the database first. Keep the updated frontend unpublished until every profile has migrated successfully; old browser-stored `fcapt_user` sessions are not trusted and users must sign in again. Enable the Email provider in Supabase Auth, then deploy the server-side function and set its secrets. Never put a secret API key in the browser or source control. If using a new Supabase secret API key for this function, store it as the Edge Function secret `PROFILE_ADMIN_SERVICE_ROLE_KEY`; the function prefers it over the platform-provided legacy service-role key.
 
 ```sh
 supabase secrets set PROFILE_MIGRATION_SECRET=YOUR_RANDOM_MIGRATION_SECRET
@@ -138,5 +138,7 @@ After every profile has an `auth_user_id`, remove the plaintext password column:
 ```sql
 alter table public.profiles drop column if exists password;
 ```
+
+The same function can bootstrap an admin with `{"action":"bootstrap-admin","username":"Administrator","password":"<password>"}` and an `x-admin-bootstrap-secret` header. Set `ADMIN_BOOTSTRAP_SECRET` as a Supabase secret before calling it, then unset the secret immediately afterward. Bootstrap refuses to duplicate a username. Do not put the password or bootstrap secret in source control; change the requested initial password after the first login.
 
 Unset `PROFILE_MIGRATION_SECRET` after migration with `supabase secrets unset PROFILE_MIGRATION_SECRET`, then publish the updated frontend. The Edge Function verifies the caller's Supabase Auth session and admin role before creating, suspending, or deleting a profile. Suspension blocks sign-in on the next portal load; deletion also deletes the linked Auth account. Related attendance/course records follow their configured foreign-key behavior.
