@@ -9,170 +9,104 @@
 </head>
 <body class="page-login">
 
-    <div class="card login-card">
-        <img src="logo.svg" alt="FCAPT Logo" class="logo" onerror="this.onerror=null;this.src='logo.png';">
+    <div class="card login-card" style="max-width: 400px; margin: 10vh auto; text-align: center;">
+        <img src="logo.png" alt="FCAPT Logo" class="logo" style="height: 80px; margin-bottom: 1rem;">
         <h2>FCAPT Portal | Login</h2>
 
-        <form id="loginForm">
+        <form id="loginForm" style="text-align: left;">
             <div class="input-group">
-                <label for="reg_num">ID Number</label>
-                <input type="text" id="reg_num" placeholder="Enter your ID" required autocomplete="username">
+                <label for="reg_num">ID Number / Registration Number</label>
+                <input type="text" id="reg_num" placeholder="Enter your official ID" required autocomplete="username">
             </div>
             <div class="input-group">
                 <label for="password">Password</label>
-                <div class="password-field">
-                    <input type="password" id="password" required autocomplete="current-password">
-                    <button type="button" class="password-toggle" id="password-toggle" aria-label="Show password" aria-pressed="false" title="Show password">
-                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                            <path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"></path>
-                            <circle cx="12" cy="12" r="3"></circle>
-                            <path class="eye-slash" d="m4 4 16 16"></path>
-                        </svg>
-                    </button>
-                </div>
+                <input type="password" id="password" placeholder="••••••••" required autocomplete="current-password">
             </div>
-            <label class="remember-option" for="remember-me">
-                <input type="checkbox" id="remember-me">
-                <span>Remember Me</span>
-            </label>
-            <button type="submit" class="btn">Sign In</button>
+            <button type="submit" class="btn" style="width: 100%; margin-top: 1rem;">Sign In</button>
         </form>
     </div>
 
     <div id="profileModal" class="modal">
         <div class="modal-content">
-            <h3>Complete Your Profile</h3>
-            <label for="set-program">Program</label>
-            <select id="set-program">
-                <option value="AEM">AEM</option>
-                <option value="AHP">AHP</option>
-                <option value="CEM">CEM</option>
-                <option value="CPS">CPS</option>
-                <option value="NCC">NCC</option>
-            </select>
-            <label for="set-class" class="field-spaced">Class</label>
-            <select id="set-class">
-                <option value="ND I">ND I</option>
-                <option value="ND II">ND II</option>
-                <option value="Pre-HND">Pre-HND</option>
-                <option value="HND I">HND I</option>
-                <option value="HND II">HND II</option>
-            </select>
-            <button type="button" class="btn" onclick="submitProfile()">Save &amp; Enter</button>
+            <h3 class="card-title">Complete Student Profile</h3>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1.5rem;">Please select your academic department and level before continuing into the tracking portal.</p>
+            <div class="input-group">
+                <label for="set-program">Department Program</label>
+                <select id="set-program" required>
+                    <option value="Networking & Cloud Computing">Networking & Cloud Computing (NCC)</option>
+                    <option value="Agricultural Extension">Agricultural Extension (AEM)</option>
+                    <option value="Computer Science">Computer Science (CPS)</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label for="set-class">Class Level</label>
+                <select id="set-class" required>
+                    <option value="ND I">ND I</option>
+                    <option value="ND II">ND II</option>
+                    <option value="HND I">HND I</option>
+                    <option value="HND II">HND II</option>
+                </select>
+            </div>
+            <button type="button" class="btn" onclick="submitProfile()" style="width: 100%; margin-top: 1rem;">Save Profile & Continue</button>
         </div>
     </div>
 
-    <button type="button" class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle theme">🌓</button>
-
-    <script src="auth.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        // PWA Registration logic
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(reg => console.log('ServiceWorker registered securely', reg.scope))
+                    .catch(err => console.error('ServiceWorker registration failure', err));
+            });
+        }
+    </script>
+    <script src="main.js"></script>
     <script>
         const SB_URL = 'https://lxurzmzsnsudqzbutdxx.supabase.co';
         const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx4dXJ6bXpzbnN1ZHF6YnV0ZHh4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1ODg0ODUsImV4cCI6MjExMzE2NDQ4NX0.CVjMTNbqyyZEn7Y0NmCcTlp9grUZYtdpDwfkX1fRQSk';
-        const supabaseClient = supabase.createClient(SB_URL, SB_KEY, {
-            auth: {
-                storage: window.fcaptAuthStorage,
-                autoRefreshToken: true,
-                persistSession: true,
-                detectSessionInUrl: true
-            }
-        });
+        const supabaseClient = supabase.createClient(SB_URL, SB_KEY);
         let activeUser = null;
-
-        function toggleTheme() {
-            const current = document.documentElement.getAttribute('data-theme');
-            const target = current === 'dark' ? 'light' : 'dark';
-            document.documentElement.setAttribute('data-theme', target);
-            localStorage.setItem('fcapt_theme', target);
-        }
-        document.documentElement.setAttribute('data-theme', localStorage.getItem('fcapt_theme') || 'light');
-
-        document.getElementById('password-toggle').addEventListener('click', (e) => {
-            const button = e.currentTarget;
-            const passwordInput = document.getElementById('password');
-            const visible = passwordInput.type === 'password';
-            passwordInput.type = visible ? 'text' : 'password';
-            button.setAttribute('aria-pressed', String(visible));
-            button.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
-            button.title = visible ? 'Hide password' : 'Show password';
-        });
 
         document.getElementById('loginForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            try {
-                const regNum = document.getElementById('reg_num').value.trim();
-                const email = await window.fcaptAuthEmailForRegNum(regNum);
-                const { error: signInError } = await supabaseClient.auth.signInWithPassword({
-                    email,
-                    password: document.getElementById('password').value
-                });
-                if (signInError) {
-                    alert('Login Failed');
-                    return;
-                }
+            const regNum = document.getElementById('reg_num').value.trim();
+            const password = document.getElementById('password').value;
 
-                const { profile, error } = await window.fcaptGetProfile(supabaseClient);
-                if (error || !profile) {
-                    await supabaseClient.auth.signOut();
-                    alert(error?.message || 'No profile is linked to this account. Contact an administrator.');
-                    return;
-                }
-                if (profile.is_suspended) {
-                    await supabaseClient.auth.signOut();
-                    alert('Your account has been suspended. Please contact an administrator.');
-                    return;
-                }
+            const { data, error } = await supabaseClient
+                .from('profiles')
+                .select('*')
+                .eq('reg_num', regNum)
+                .single();
 
-                activeUser = profile;
-                if (profile.role === 'student' && !profile.program) {
+            if (!error && data && data.password === password) {
+                activeUser = data;
+                localStorage.setItem('fcapt_user', JSON.stringify(data));
+                if (data.role === 'student' && !data.program) {
                     document.getElementById('profileModal').classList.add('open');
-                } else {
-                    redirect(profile);
+                } else { 
+                    redirectUser(data); 
                 }
-            } catch (error) {
-                alert(`Could not sign in: ${error.message}`);
+            } else { 
+                alert('Login Failed: Invalid credentials.'); 
             }
         });
 
         async function submitProfile() {
-            const p = document.getElementById('set-program').value;
-            const c = document.getElementById('set-class').value;
-            const { error } = await supabaseClient.from('profiles').update({ program: p, student_class: c }).eq('id', activeUser.id);
-            if (error) {
-                alert(`Could not update your profile: ${error.message}`);
-                return;
-            }
-            activeUser.program = p;
-            activeUser.student_class = c;
-            redirect(activeUser);
+            const prog = document.getElementById('set-program').value;
+            const cls = document.getElementById('set-class').value;
+            
+            await supabaseClient
+                .from('profiles')
+                .update({ program: prog, student_class: cls })
+                .eq('id', activeUser.id);
+                
+            activeUser.program = prog;
+            activeUser.student_class = cls;
+            localStorage.setItem('fcapt_user', JSON.stringify(activeUser));
+            redirectUser(activeUser);
         }
-
-        function redirect(u) {
-            if (u.role === 'admin') window.location.href = 'admin_dashboard.html';
-            else if (u.role === 'lecturer') window.location.href = 'lecturer_dashboard.html';
-            else window.location.href = 'student_portal.html';
-        }
-
-        (async () => {
-            const { profile, error, session } = await window.fcaptGetProfile(supabaseClient);
-            if (error) {
-                alert(`Could not load your profile: ${error.message}`);
-                return;
-            }
-            if (!session) return;
-            if (!profile) {
-                await supabaseClient.auth.signOut();
-                alert('No profile is linked to this account. Contact an administrator.');
-                return;
-            }
-            if (profile.is_suspended) {
-                await supabaseClient.auth.signOut();
-                alert('Your account has been suspended. Please contact an administrator.');
-                return;
-            }
-            redirect(profile);
-        })();
     </script>
 </body>
 </html>
-

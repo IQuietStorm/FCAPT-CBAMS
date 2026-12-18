@@ -11,367 +11,142 @@
 
     <header class="header header--admin">
         <div class="header-brand">
-            <img src="logo.svg" alt="FCAPT Logo" class="header-logo" onerror="this.onerror=null;this.src='logo.png';">
+            <img src="logo.png" alt="FCAPT Logo" class="header-logo">
             <div class="header-brand-text">
-                <h2>FCAPT Administrator</h2>
+                <h2>FCAPT Administrator Workspace</h2>
             </div>
         </div>
         <div class="header-actions">
-            <button class="icon-btn" type="button" onclick="toggleTheme()" aria-label="Toggle dark mode" title="Toggle theme">🌓</button>
             <button type="button" class="btn-logout" onclick="logout()">Logout</button>
         </div>
     </header>
 
-    <div class="nav-tabs">
-        <div class="tab active" onclick="showTab('system')">Semester</div>
-        <div class="tab" onclick="showTab('users')">Manage Users</div>
-        <div class="tab" onclick="showTab('courses')">Course Management</div>
+    <div class="nav-tabs" style="display: flex; gap: 1rem; margin: 1.5rem auto; max-width: 1200px; padding: 0 1.5rem;">
+        <button class="btn tab active" onclick="showTab('system')">Semester Configurations</button>
+        <button class="btn tab" onclick="showTab('users')">Manage Users</button>
+        <button class="btn tab" onclick="showTab('courses')">Course Mapping</button>
     </div>
 
-    <main class="container container--admin">
-        
-        <section id="tab-system" class="card">
-            <h3 class="card-title">Semester Parameters</h3>
-            <div class="grid">
-                <div class="form-group">
-                    <label>Resumption Date</label>
-                    <input type="date" id="res_date">
-                </div>
-                <div class="form-group">
-                    <label>Semester End Date</label>
-                    <input type="date" id="end_date">
-                </div>
+    <main class="container">
+        <div id="system" class="tab-content active card">
+            <h3 class="card-title">Configure Active Semester Parameters</h3>
+            <div class="input-group">
+                <label for="res_date">Resumption Date</label>
+                <input type="date" id="res_date">
             </div>
-            <button class="btn-action" onclick="saveSettings()">Update Dates</button>
-        </section>
-
-        <section id="tab-users" class="card hidden">
-            <h3 class="card-title">Add New Student / Lecturer</h3>
-            <div class="grid">
-                <div class="form-group"><label>Full Name</label><input type="text" id="user_name"></div>
-                <div class="form-group"><label>ID / Reg Number</label><input type="text" id="user_id"></div>
-                <div class="form-group">
-                    <label>Role</label>
-                    <select id="user_role" onchange="toggleStudentFields()">
-                        <option value="student">Student</option>
-                        <option value="lecturer">Lecturer</option>
-                    </select>
-                </div>
-                <div class="form-group"><label>Initial Password</label><input type="text" id="user_pass" value="Fcapt123"></div>
+            <div class="input-group">
+                <label for="end_date">Semester End Date</label>
+                <input type="date" id="end_date">
             </div>
+            <button type="button" class="btn" onclick="saveSettings()">Save Configurations</button>
+        </div>
 
-            <div id="student_fields" class="grid">
-                <div class="form-group">
-                    <label>Program</label>
-                    <select id="user_prog">
-                        <option value="AEM">AEM</option><option value="AHP">AHP</option>
-                        <option value="CEM">CEM</option><option value="CPS">CPS</option><option value="NCC">NCC</option>
-                    </select>
+        <div id="users" class="tab-content card" style="display:none;">
+            <h3 class="card-title">Create System User Profile</h3>
+            <div class="input-group">
+                <label for="user_name">Full Name</label>
+                <input type="text" id="user_name" placeholder="John Doe">
+            </div>
+            <div class="input-group">
+                <label for="user_id">Identification ID / Reg Number</label>
+                <input type="text" id="user_id" placeholder="FCAPT/HND/NCC/...">
+            </div>
+            <div class="input-group">
+                <label for="user_pass">Account Password</label>
+                <input type="password" id="user_pass" placeholder="Enter default key">
+            </div>
+            <div class="input-group">
+                <label for="user_role">System Access Permission Role</label>
+                <select id="user_role" onchange="toggleStudentFields(this.value)">
+                    <option value="student">Student Account</option>
+                    <option value="lecturer">Lecturer Account</option>
+                    <option value="admin">System Administrator</option>
+                </select>
+            </div>
+            <div id="student-extra-fields">
+                <div class="input-group">
+                    <label for="user_prog">Assigned Department Program</label>
+                    <input type="text" id="user_prog" placeholder="Networking & Cloud Computing">
                 </div>
-                <div class="form-group">
-                    <label>Class</label>
-                    <select id="user_class">
-                        <option value="ND I">ND I</option><option value="ND II">ND II</option>
-                        <option value="Pre-HND">Pre-HND</option><option value="HND I">HND I</option><option value="HND II">HND II</option>
-                    </select>
+                <div class="input-group">
+                    <label for="user_class">Class Designation</label>
+                    <input type="text" id="user_class" placeholder="HND II">
                 </div>
             </div>
-            <button class="btn-action" onclick="addUser()">Create Profile</button>
+            <button type="button" class="btn" onclick="addUser()">Register System Account</button>
+        </div>
 
-            <h3 class="card-title card-title--spaced">User Management</h3>
-            <div class="table-wrap">
-                <table id="user-table">
-                    <thead><tr><th>Full Name</th><th>ID / Reg Number</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
-                    <tbody id="user-list"><tr><td colspan="5">Loading users...</td></tr></tbody>
-                </table>
+        <div id="courses" class="tab-content card" style="display:none;">
+            <h3 class="card-title">Academic Course Configuration</h3>
+            <div class="input-group">
+                <label for="course_code">Course Code</label>
+                <input type="text" id="course_code" placeholder="NCC 211">
             </div>
-        </section>
-
-        <section id="tab-courses" class="card hidden">
-            <div id="course-form-container">
-                <h3 id="course-form-title" class="card-title">Create New Course</h3>
-                <input type="hidden" id="edit_course_id">
-                <div class="grid">
-                    <div class="form-group"><label>Course Code</label><input type="text" id="c_code"></div>
-                    <div class="form-group"><label>Course Title</label><input type="text" id="c_title"></div>
-                    <div class="form-group">
-                        <label>Assigned Lecturer</label>
-                        <select id="c_lecturer"><option value="">-- Select Lecturer --</option></select>
-                    </div>
-                </div>
-                <button class="btn-action" id="course-submit-btn" onclick="handleCourseSubmit()">Save Course</button>
-                <button class="btn-action btn-secondary hidden" id="cancel-edit-btn" onclick="resetCourseForm()">Cancel Edit</button>
+            <div class="input-group">
+                <label for="course_title">Course Title</label>
+                <input type="text" id="course_title" placeholder="Cloud Infrastructures">
             </div>
-
-            <h3 class="card-title card-title--spaced">Existing Course Registry</h3>
-            <div class="table-wrap">
-                <table id="course-table">
-                    <thead><tr><th>Code</th><th>Title</th><th>Lecturer</th><th>Action</th></tr></thead>
-                    <tbody id="course-list"></tbody>
-                </table>
+            <div class="input-group">
+                <label for="lec_select">Assigned Academic Instructor</label>
+                <select id="lec_select"><option value="">Loading Lectures...</option></select>
             </div>
-        </section>
-
+            <button type="button" class="btn" onclick="addCourse()">Create Course Map</button>
+        </div>
     </main>
 
-    <script src="auth.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="main.js"></script>
     <script>
         const SB_URL = 'https://lxurzmzsnsudqzbutdxx.supabase.co';
         const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx4dXJ6bXpzbnN1ZHF6YnV0ZHh4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1ODg0ODUsImV4cCI6MjExMzE2NDQ4NX0.CVjMTNbqyyZEn7Y0NmCcTlp9grUZYtdpDwfkX1fRQSk';
-        const supabaseClient = supabase.createClient(SB_URL, SB_KEY, {
-            auth: {
-                storage: window.fcaptAuthStorage,
-                autoRefreshToken: true,
-                persistSession: true,
-                detectSessionInUrl: true
-            }
-        });
-        let currentAdmin = null;
+        const supabaseClient = supabase.createClient(SB_URL, SB_KEY);
 
-        function setTheme(theme) {
-            document.documentElement.setAttribute('data-theme', theme);
-            localStorage.setItem('fcapt_theme', theme);
-        }
-
-        function toggleTheme() {
-            const current = document.documentElement.getAttribute('data-theme');
-            setTheme(current === 'dark' ? 'light' : 'dark');
-        }
-
-        (function initTheme() {
-            const saved = localStorage.getItem('fcapt_theme');
-            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-            setTheme(saved || (prefersDark ? 'dark' : 'light'));
-        })();
-
-        function showTab(tabId) {
-            document.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
+        function showTab(id) {
+            document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
             document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-            document.getElementById('tab-' + tabId).classList.remove('hidden');
-            event.target.classList.add('active');
-            if(tabId === 'courses') loadCourseData();
-            if(tabId === 'users') loadUsers();
+            document.getElementById(id).style.display = 'block';
+            event.currentTarget.classList.add('active');
         }
 
-        function toggleStudentFields() {
-            const role = document.getElementById('user_role').value;
-            document.getElementById('student_fields').style.display = (role === 'student') ? 'grid' : 'none';
+        function toggleStudentFields(val) {
+            document.getElementById('student-extra-fields').style.display = (val === 'student') ? 'block' : 'none';
         }
-
-        async function loadCourseData() {
-            const { data: lecs } = await supabaseClient.from('profiles').select('id, full_name').eq('role', 'lecturer');
-            const lecSelect = document.getElementById('c_lecturer');
-            lecSelect.innerHTML = '<option value="">-- Select Lecturer --</option>';
-            lecs.forEach(l => lecSelect.innerHTML += `<option value="${l.id}">${l.full_name}</option>`);
-
-            const { data: courses } = await supabaseClient.from('courses').select('*, profiles(full_name)');
-            const list = document.getElementById('course-list');
-            list.innerHTML = '';
-            courses.forEach(c => {
-                list.innerHTML += `<tr>
-                    <td><strong>${c.course_code}</strong></td>
-                    <td>${c.course_title}</td>
-                    <td>${c.profiles ? c.profiles.full_name : '<span style="color:red">Unassigned</span>'}</td>
-                    <td><button class="btn-action btn-edit" onclick='prepEdit(${JSON.stringify(c)})'>Edit / Reassign</button></td>
-                </tr>`;
-            });
-        }
-
-        function prepEdit(course) {
-            document.getElementById('tab-courses').scrollIntoView();
-            document.getElementById('course-form-container').classList.add('editing-mode');
-            document.getElementById('course-form-title').innerText = "Edit Course & Reassign Lecturer";
-            
-            document.getElementById('edit_course_id').value = course.id;
-            document.getElementById('c_code').value = course.course_code;
-            document.getElementById('c_title').value = course.course_title;
-            document.getElementById('c_lecturer').value = course.lecturer_id || "";
-            
-            document.getElementById('course-submit-btn').innerText = "Update Course Details";
-            document.getElementById('cancel-edit-btn').classList.remove('hidden');
-        }
-
-        async function handleCourseSubmit() {
-            const id = document.getElementById('edit_course_id').value;
-            const payload = {
-                course_code: document.getElementById('c_code').value,
-                course_title: document.getElementById('c_title').value,
-                lecturer_id: document.getElementById('c_lecturer').value || null
-            };
-
-            if (id) {
-                // Update Existing
-                const { error } = await supabaseClient.from('courses').update(payload).eq('id', id);
-                if(!error) { alert("Course reassigned successfully!"); resetCourseForm(); loadCourseData(); }
-            } else {
-                // Create New
-                const { error } = await supabaseClient.from('courses').insert([payload]);
-                if(!error) { alert("New course created!"); resetCourseForm(); loadCourseData(); }
-            }
-        }
-
-        function resetCourseForm() {
-            document.getElementById('course-form-container').classList.remove('editing-mode');
-            document.getElementById('course-form-title').innerText = "Create New Course";
-            document.getElementById('edit_course_id').value = "";
-            document.getElementById('c_code').value = "";
-            document.getElementById('c_title').value = "";
-            document.getElementById('c_lecturer').value = "";
-            document.getElementById('course-submit-btn').innerText = "Save Course";
-            document.getElementById('cancel-edit-btn').classList.add('hidden');
-        }
-
-        async function addUser() {
-            const role = document.getElementById('user_role').value;
-            const payload = {
-                full_name: document.getElementById('user_name').value,
-                reg_num: document.getElementById('user_id').value,
-                password: document.getElementById('user_pass').value,
-                role: role,
-                program: role === 'student' ? document.getElementById('user_prog').value : null,
-                student_class: role === 'student' ? document.getElementById('user_class').value : null
-            };
-            const { error } = await supabaseClient.functions.invoke('profile-admin', {
-                body: { action: 'create', ...payload }
-            });
-            if(!error) {
-                alert("User Profile Created!");
-                loadUsers();
-            } else {
-                alert(error.message);
-            }
-        }
-
-        async function loadUsers() {
-            const list = document.getElementById('user-list');
-            list.replaceChildren();
-            if (currentAdmin?.role !== 'admin') {
-                const row = list.insertRow();
-                const cell = row.insertCell();
-                cell.colSpan = 5;
-                cell.textContent = 'Admin access is required to manage users.';
-                return;
-            }
-
-            const { data: users, error } = await supabaseClient
-                .from('profiles')
-                .select('id, full_name, reg_num, role, program, student_class, is_suspended')
-                .order('role')
-                .order('full_name');
-
-            if (error) {
-                const row = list.insertRow();
-                const cell = row.insertCell();
-                cell.colSpan = 5;
-                const setupHint = error.code === '42501'
-                    ? ' Complete the Supabase Auth and profile RLS setup in README.md, then sign in again.'
-                    : '';
-                cell.textContent = `Could not load users: ${error.message}.${setupHint}`;
-                return;
-            }
-
-            if (!users?.length) {
-                const row = list.insertRow();
-                const cell = row.insertCell();
-                cell.colSpan = 5;
-                cell.textContent = 'No users found.';
-                return;
-            }
-
-            users.forEach(user => {
-                const row = list.insertRow();
-                row.insertCell().textContent = user.full_name || '—';
-                row.insertCell().textContent = user.reg_num || '—';
-                row.insertCell().textContent = user.role || '—';
-
-                const statusCell = row.insertCell();
-                const status = document.createElement('span');
-                status.className = `user-status ${user.is_suspended ? 'user-status--suspended' : 'user-status--active'}`;
-                status.textContent = user.is_suspended ? 'Suspended' : 'Active';
-                statusCell.append(status);
-
-                const actionsCell = row.insertCell();
-                const protectedUser = currentAdmin?.role !== 'admin' || user.role === 'admin' || user.id === currentAdmin.id;
-                const suspensionButton = document.createElement('button');
-                suspensionButton.type = 'button';
-                suspensionButton.className = 'btn-edit';
-                suspensionButton.dataset.action = 'toggle-suspension';
-                suspensionButton.dataset.userId = user.id;
-                suspensionButton.dataset.suspended = String(Boolean(user.is_suspended));
-                suspensionButton.textContent = user.is_suspended ? 'Restore' : 'Suspend';
-                suspensionButton.disabled = protectedUser;
-                suspensionButton.title = protectedUser ? 'Admin accounts cannot be suspended' : '';
-
-                const deleteButton = document.createElement('button');
-                deleteButton.type = 'button';
-                deleteButton.className = 'btn-user-delete';
-                deleteButton.dataset.action = 'delete-user';
-                deleteButton.dataset.userId = user.id;
-                deleteButton.textContent = 'Delete';
-                deleteButton.disabled = protectedUser;
-                deleteButton.title = protectedUser ? 'Admin accounts cannot be deleted' : '';
-                actionsCell.append(suspensionButton, deleteButton);
-            });
-        }
-
-        document.getElementById('user-list').addEventListener('click', async (event) => {
-            const button = event.target.closest('button[data-action]');
-            if (!button || button.disabled || currentAdmin?.role !== 'admin') return;
-
-            const userId = button.dataset.userId;
-            const userName = button.closest('tr').cells[0].textContent;
-            if (button.dataset.action === 'toggle-suspension') {
-                const isSuspended = button.dataset.suspended === 'true';
-                const action = isSuspended ? 'restore' : 'suspend';
-                const confirmation = isSuspended
-                    ? `Restore ${userName}'s access?`
-                    : `Suspend ${userName}? They will not be able to sign in until restored.`;
-                if (!confirm(confirmation)) return;
-
-                const { error } = await supabaseClient.functions.invoke('profile-admin', {
-                    body: { action: 'suspend', profileId: userId, suspended: !isSuspended }
-                });
-                if (error) {
-                    alert(error.message || `Could not ${action} this user.`);
-                    return;
-                }
-            } else if (button.dataset.action === 'delete-user') {
-                if (!confirm(`Permanently delete ${userName}'s profile? This cannot be undone.`)) return;
-
-                const { error } = await supabaseClient.functions.invoke('profile-admin', {
-                    body: { action: 'delete', profileId: userId }
-                });
-                if (error) {
-                    alert(error.message || 'Could not delete this user.');
-                    return;
-                }
-            } else {
-                return;
-            }
-
-            await loadUsers();
-        });
 
         async function saveSettings() {
             const { error } = await supabaseClient.from('settings').update({
                 resumption_date: document.getElementById('res_date').value,
                 semester_end_date: document.getElementById('end_date').value
             }).eq('id', 1);
-            if(!error) alert("Semester timeline updated!");
+            if(!error) alert("Semester timeline configuration updated successfully!");
         }
 
-        function logout() { window.fcaptSignOut(supabaseClient); }
-        
-        // Initial setup for dates
+        async function addUser() {
+            const role = document.getElementById('user_role').value;
+            const payload = {
+                full_name: document.getElementById('user_name').value.trim(),
+                reg_num: document.getElementById('user_id').value.trim(),
+                password: document.getElementById('user_pass').value,
+                role: role,
+                program: role === 'student' ? document.getElementById('user_prog').value : null,
+                student_class: role === 'student' ? document.getElementById('user_class').value : null
+            };
+            const { error } = await supabaseClient.from('profiles').insert([payload]);
+            if(!error) { alert("User Profile Created!"); location.reload(); } else { alert(error.message); }
+        }
+
+        // Initialize parameters dynamically
         (async () => {
-            currentAdmin = await window.fcaptRequireProfile(supabaseClient, ['admin']);
-            if (!currentAdmin) return;
             const { data } = await supabaseClient.from('settings').select('*').single();
             if(data) {
                 document.getElementById('res_date').value = data.resumption_date;
                 document.getElementById('end_date').value = data.semester_end_date;
             }
+            const { data: lecturers } = await supabaseClient.from('profiles').select('*').eq('role', 'lecturer');
+            const select = document.getElementById('lec_select');
+            select.innerHTML = '';
+            lecturers.forEach(l => {
+                select.innerHTML += `<option value="${l.id}">${l.full_name}</option>`;
+            });
         })();
     </script>
 </body>
