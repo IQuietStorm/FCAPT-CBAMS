@@ -306,7 +306,28 @@
         }
 
         async function init() {
-            if (!user) window.location.href = 'index.html';
+            if (!user) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            const { data: account, error: accountError } = await supabaseClient
+                .from('profiles')
+                .select('is_suspended')
+                .eq('id', user.id)
+                .maybeSingle();
+            if (accountError) {
+                alert(`Could not verify your account status: ${accountError.message}`);
+                return;
+            }
+            if (!account || account.is_suspended) {
+                localStorage.removeItem('fcapt_user');
+                sessionStorage.removeItem('fcapt_user');
+                alert(account?.is_suspended ? 'Your account has been suspended.' : 'Your profile could not be found.');
+                window.location.href = 'index.html';
+                return;
+            }
+
             document.getElementById('lec-name').innerText = "Lec. " + user.full_name;
 
             const filterClassEl = document.getElementById('filter-class');

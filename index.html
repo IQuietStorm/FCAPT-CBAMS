@@ -99,6 +99,10 @@
         document.getElementById('loginForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             const { data, error } = await supabaseClient.from('profiles').select('*').eq('reg_num', document.getElementById('reg_num').value.trim()).single();
+            if (!error && data?.is_suspended) {
+                alert('Your account has been suspended. Please contact an administrator.');
+                return;
+            }
             if (!error && data && data.password === document.getElementById('password').value) {
                 activeUser = data;
                 saveUserSession(data);

@@ -408,6 +408,29 @@ input:focus, select:focus {
     cursor: pointer;
 }
 .btn-edit:hover { background: #31527d; }
+.btn-edit:disabled, .btn-user-delete:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-user-delete {
+    background: #b4233c;
+    color: white;
+    font-size: 0.72rem;
+    padding: 0.35rem 0.7rem;
+    margin-left: 0.35rem;
+    border: none;
+    border-radius: 6px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.btn-user-delete:hover:not(:disabled) { background: #8f1830; }
+#user-table td:last-child { white-space: nowrap; }
+.user-status {
+    display: inline-block;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+.user-status--active { color: #166534; background: #dcfce7; }
+.user-status--suspended { color: #991b1b; background: #fee2e2; }
 .btn-secondary { background: #64748b !important; }
 .btn-secondary:hover { background: #475569 !important; }
 
@@ -526,6 +549,18 @@ tbody tr:last-child td { border-bottom: none; }
     border-bottom: 1px solid var(--border-color);
 }
 .course-item:last-child { border-bottom: none; }
+.course-detail-toggle {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--fcapt-primary);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+.course-detail-toggle:hover { text-decoration: underline; }
+.course-detail-toggle:focus-visible { outline: 2px solid var(--fcapt-primary); outline-offset: 3px; }
+.course-lecturer { margin-top: 0.35rem; color: var(--text-muted); font-size: 0.82rem; }
 .progress-bar {
     width: 140px;
     height: 9px;

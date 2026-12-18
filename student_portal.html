@@ -47,6 +47,17 @@
             return checkedCourseIdsThisWeek.has(String(courseId));
         }
 
+        document.getElementById('attendance-list').addEventListener('click', (event) => {
+            const button = event.target.closest('.course-detail-toggle');
+            if (!button) return;
+
+            const details = button.closest('.course-item').querySelector('.course-lecturer');
+            const expanded = button.getAttribute('aria-expanded') === 'true';
+            button.setAttribute('aria-expanded', String(!expanded));
+            button.setAttribute('aria-label', `${expanded ? 'Show' : 'Hide'} lecturer for ${button.textContent}`);
+            details.classList.toggle('hidden', expanded);
+        });
+
         function setTheme(theme) {
             document.documentElement.setAttribute('data-theme', theme);
             localStorage.setItem('fcapt_theme', theme);
@@ -64,7 +75,28 @@
         })();
 
         async function init() {
-            if (!user) window.location.href = 'index.html';
+            if (!user) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            const { data: account, error: accountError } = await supabaseClient
+                .from('profiles')
+                .select('is_suspended')
+                .eq('id', user.id)
+                .maybeSingle();
+            if (accountError) {
+                alert(`Could not verify your account status: ${accountError.message}`);
+                return;
+            }
+            if (!account || account.is_suspended) {
+                localStorage.removeItem('fcapt_user');
+                sessionStorage.removeItem('fcapt_user');
+                alert(account?.is_suspended ? 'Your account has been suspended.' : 'Your profile could not be found.');
+                window.location.href = 'index.html';
+                return;
+            }
+
             document.getElementById('user-name').innerText = user.full_name;
             document.getElementById('profile-info').innerText = `${user.program} • ${user.student_class}`;
 
@@ -74,7 +106,9 @@
             totalWeeks = Math.ceil((end - start) / (7 * 24 * 60 * 60 * 1000));
             currentWeek = Math.max(1, Math.ceil((new Date() - start) / (7 * 24 * 60 * 60 * 1000)));
 
-            const { data: courses } = await supabaseClient.from('courses').select('*');
+            const { data: courses } = await supabaseClient
+                .from('courses')
+                .select('id, course_code, lecturer_id, profiles(full_name)');
             const { data: att } = await supabaseClient
                 .from('attendance')
                 .select('course_id, week_number')
@@ -98,14 +132,58 @@
                 const count = (att || []).filter(a => a.course_id === c.id).length;
                 const checkedThisWeek = hasCheckedInThisWeek(c.id);
                 const p = Math.round((count / totalWeeks) * 100);
-                list.innerHTML += `<div class="course-item">
-                    <div><strong>${c.course_code}</strong><br>
-                    ${checkedThisWeek ? '<span class="week-checked">Checked in this week</span><br>' : ''}
-                    ${p < 75 && currentWeek >= 9 ? '<span style="color:var(--danger); font-size:0.7rem;">SHORTFALL</span>' : ''}</div>
-                    <div style="display:flex; align-items:center;"><span>${p}%</span><div class="progress-bar"><div class="progress-inner" style="width:${p}%"></div></div></div>
-                </div>`;
+                const courseItem = document.createElement('div');
+                courseItem.className = 'course-item';
+
+                const courseInfo = document.createElement('div');
+                const courseButton = document.createElement('button');
+                courseButton.type = 'button';
+                courseButton.className = 'course-detail-toggle';
+                courseButton.textContent = c.course_code;
+                courseButton.setAttribute('aria-expanded', 'false');
+                courseButton.setAttribute('aria-label', `Show lecturer for ${c.course_code}`);
+                courseInfo.append(courseButton, document.createElement('br'));
+
+                if (checkedThisWeek) {
+                    const checkedLabel = document.createElement('span');
+                    checkedLabel.className = 'week-checked';
+                    checkedLabel.textContent = 'Checked in this week';
+                    courseInfo.append(checkedLabel, document.createElement('br'));
+                }
+                if (p < 75 && currentWeek >= 9) {
+                    const shortfallLabel = document.createElement('span');
+                    shortfallLabel.style.color = 'var(--danger)';
+                    shortfallLabel.style.fontSize = '0.7rem';
+                    shortfallLabel.textContent = 'SHORTFALL';
+                    courseInfo.append(shortfallLabel);
+                }
+
+                const lecturer = Array.isArray(c.profiles) ? c.profiles[0] : c.profiles;
+                const lecturerDetails = document.createElement('div');
+                lecturerDetails.className = 'course-lecturer hidden';
+                lecturerDetails.textContent = `Lecturer: ${lecturer?.full_name || 'Not assigned'}`;
+                courseInfo.append(lecturerDetails);
+
+                const progress = document.createElement('div');
+                progress.style.display = 'flex';
+                progress.style.alignItems = 'center';
+                const progressText = document.createElement('span');
+                progressText.textContent = `${p}%`;
+                const progressBar = document.createElement('div');
+                progressBar.className = 'progress-bar';
+                const progressInner = document.createElement('div');
+                progressInner.className = 'progress-inner';
+                progressInner.style.width = `${p}%`;
+                progressBar.append(progressInner);
+                progress.append(progressText, progressBar);
+                courseItem.append(courseInfo, progress);
+                list.append(courseItem);
+
                 if (!checkedThisWeek) {
-                    sel.innerHTML += `<option value="${c.id}">${c.course_code}</option>`;
+                    const option = document.createElement('option');
+                    option.value = c.id;
+                    option.textContent = c.course_code;
+                    sel.append(option);
                     availableCount++;
                 }
             });

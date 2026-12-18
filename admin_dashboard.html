@@ -77,6 +77,14 @@
                 </div>
             </div>
             <button class="btn-action" onclick="addUser()">Create Profile</button>
+
+            <h3 class="card-title card-title--spaced">User Management</h3>
+            <div class="table-wrap">
+                <table id="user-table">
+                    <thead><tr><th>Full Name</th><th>ID / Reg Number</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody id="user-list"><tr><td colspan="5">Loading users...</td></tr></tbody>
+                </table>
+            </div>
         </section>
 
         <section id="tab-courses" class="card hidden">
@@ -111,6 +119,7 @@
         const SB_URL = 'https://loblicverqcijkqatvhs.supabase.co';
         const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxvYmxpY3ZlcnFjaWprcWF0dmhzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYxMTAyOTYsImV4cCI6MjA5MTY4NjI5Nn0.vV-rpPzniYgSTzBStfikL_SJc722-41ezkiJnI4nOPs';
         const supabaseClient = supabase.createClient(SB_URL, SB_KEY);
+        const currentAdmin = JSON.parse(localStorage.getItem('fcapt_user') || sessionStorage.getItem('fcapt_user') || 'null');
 
         function setTheme(theme) {
             document.documentElement.setAttribute('data-theme', theme);
@@ -134,6 +143,7 @@
             document.getElementById('tab-' + tabId).classList.remove('hidden');
             event.target.classList.add('active');
             if(tabId === 'courses') loadCourseData();
+            if(tabId === 'users') loadUsers();
         }
 
         function toggleStudentFields() {
@@ -215,8 +225,128 @@
                 student_class: role === 'student' ? document.getElementById('user_class').value : null
             };
             const { error } = await supabaseClient.from('profiles').insert([payload]);
-            if(!error) { alert("User Profile Created!"); } else { alert(error.message); }
+            if(!error) {
+                alert("User Profile Created!");
+                loadUsers();
+            } else {
+                alert(error.message);
+            }
         }
+
+        async function loadUsers() {
+            const list = document.getElementById('user-list');
+            list.replaceChildren();
+            if (currentAdmin?.role !== 'admin') {
+                const row = list.insertRow();
+                const cell = row.insertCell();
+                cell.colSpan = 5;
+                cell.textContent = 'Admin access is required to manage users.';
+                return;
+            }
+
+            const { data: users, error } = await supabaseClient
+                .from('profiles')
+                .select('id, full_name, reg_num, role, program, student_class, is_suspended')
+                .order('role')
+                .order('full_name');
+
+            if (error) {
+                const row = list.insertRow();
+                const cell = row.insertCell();
+                cell.colSpan = 5;
+                cell.textContent = `Could not load users: ${error.message}`;
+                return;
+            }
+
+            if (!users?.length) {
+                const row = list.insertRow();
+                const cell = row.insertCell();
+                cell.colSpan = 5;
+                cell.textContent = 'No users found.';
+                return;
+            }
+
+            users.forEach(user => {
+                const row = list.insertRow();
+                row.insertCell().textContent = user.full_name || '—';
+                row.insertCell().textContent = user.reg_num || '—';
+                row.insertCell().textContent = user.role || '—';
+
+                const statusCell = row.insertCell();
+                const status = document.createElement('span');
+                status.className = `user-status ${user.is_suspended ? 'user-status--suspended' : 'user-status--active'}`;
+                status.textContent = user.is_suspended ? 'Suspended' : 'Active';
+                statusCell.append(status);
+
+                const actionsCell = row.insertCell();
+                const protectedUser = currentAdmin?.role !== 'admin' || user.role === 'admin' || user.id === currentAdmin.id;
+                const suspensionButton = document.createElement('button');
+                suspensionButton.type = 'button';
+                suspensionButton.className = 'btn-edit';
+                suspensionButton.dataset.action = 'toggle-suspension';
+                suspensionButton.dataset.userId = user.id;
+                suspensionButton.dataset.suspended = String(Boolean(user.is_suspended));
+                suspensionButton.textContent = user.is_suspended ? 'Restore' : 'Suspend';
+                suspensionButton.disabled = protectedUser;
+                suspensionButton.title = protectedUser ? 'Admin accounts cannot be suspended' : '';
+
+                const deleteButton = document.createElement('button');
+                deleteButton.type = 'button';
+                deleteButton.className = 'btn-user-delete';
+                deleteButton.dataset.action = 'delete-user';
+                deleteButton.dataset.userId = user.id;
+                deleteButton.textContent = 'Delete';
+                deleteButton.disabled = protectedUser;
+                deleteButton.title = protectedUser ? 'Admin accounts cannot be deleted' : '';
+                actionsCell.append(suspensionButton, deleteButton);
+            });
+        }
+
+        document.getElementById('user-list').addEventListener('click', async (event) => {
+            const button = event.target.closest('button[data-action]');
+            if (!button || button.disabled || currentAdmin?.role !== 'admin') return;
+
+            const userId = button.dataset.userId;
+            const userName = button.closest('tr').cells[0].textContent;
+            if (button.dataset.action === 'toggle-suspension') {
+                const isSuspended = button.dataset.suspended === 'true';
+                const action = isSuspended ? 'restore' : 'suspend';
+                const confirmation = isSuspended
+                    ? `Restore ${userName}'s access?`
+                    : `Suspend ${userName}? They will not be able to sign in until restored.`;
+                if (!confirm(confirmation)) return;
+
+                const { data, error } = await supabaseClient
+                    .from('profiles')
+                    .update({ is_suspended: !isSuspended })
+                    .eq('id', userId)
+                    .neq('role', 'admin')
+                    .select('id')
+                    .maybeSingle();
+                if (error || !data) {
+                    alert(error?.message || `Could not ${action} this user. Check the Supabase access policies.`);
+                    return;
+                }
+            } else if (button.dataset.action === 'delete-user') {
+                if (!confirm(`Permanently delete ${userName}'s profile? This cannot be undone.`)) return;
+
+                const { data, error } = await supabaseClient
+                    .from('profiles')
+                    .delete()
+                    .eq('id', userId)
+                    .neq('role', 'admin')
+                    .select('id')
+                    .maybeSingle();
+                if (error || !data) {
+                    alert(error?.message || 'Could not delete this user. Check the Supabase access policies and related records.');
+                    return;
+                }
+            } else {
+                return;
+            }
+
+            await loadUsers();
+        });
 
         async function saveSettings() {
             const { error } = await supabaseClient.from('settings').update({
