@@ -40,7 +40,8 @@ window.fcaptClearStoredUser = () => {
 };
 
 window.fcaptAuthEmailForRegNum = async (regNum) => {
-    const bytes = new TextEncoder().encode(String(regNum).trim());
+    const normalized = String(regNum).trim().toUpperCase();
+    const bytes = new TextEncoder().encode(normalized);
     const digest = await crypto.subtle.digest('SHA-256', bytes);
     const localPart = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
     return `user-${localPart}@login.fcapt.invalid`;
@@ -51,10 +52,22 @@ window.fcaptGetProfile = async (client) => {
     if (sessionError) return { profile: null, error: sessionError };
     if (!session) return { profile: null, error: null };
 
-    const { data: profile, error } = await client
+    const columns = 'id, full_name, reg_num, role, program, student_class, is_suspended';
+    let { data: profile, error } = await client
         .from('profiles')
-        .select('id, reg_num, full_name, reg_num, role, program, student_class, is_suspended')
-        .eq('id', session.user.id)
+        .select(columns)
+        .eq('auth_user_id', session.user.id)
         .maybeSingle();
+
+    if (!error && !profile) {
+        const fallback = await client
+            .from('profiles')
+            .select(columns)
+            .eq('id', session.user.id)
+            .maybeSingle();
+        profile = fallback.data;
+        error = fallback.error;
+    }
+
     return { profile, error };
 };
