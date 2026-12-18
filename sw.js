@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fcapt-portal-v3';
+const CACHE_NAME = 'fcapt-portal-v4';
 const ASSETS_TO_CACHE = [
   'index.html',
   'student_portal.html',
