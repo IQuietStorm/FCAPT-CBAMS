@@ -37,6 +37,17 @@ create unique index if not exists attendance_student_course_week_unique
   on attendance (student_id, course_id, week_number);
 ```
 
+## Demo users
+For a non-production Supabase project, create three Auth users first with the aliases below and assign each a unique temporary password. Confirm the users in Supabase Auth if confirmation is required. Then run [`demo_seed.sql`](./demo_seed.sql) in the Supabase SQL Editor. The seed links the Auth users to demo profiles, adds a demo course and attendance record, and creates default settings only if none exist. Sign in with the listed ID and the password you set in Auth.
+
+| Role | ID | Supabase Auth email |
+| --- | --- | --- |
+| Admin | `DEMO-ADMIN` | `user-7669eba497c17962402dea60e5161dc4671380585471462d4988bf08f6121ffe@login.fcapt.invalid` |
+| Lecturer | `DEMO-LECTURER` | `user-7ee596665ea5ce140861a0db6764cee60ac04bbca5b3fd85f5fb7265193fb69b@login.fcapt.invalid` |
+| Student | `DEMO-STUDENT` | `user-4d9b7d7b7e6df82f174cd6b4d92a2bb606093eaa3660055de6a577089a296051@login.fcapt.invalid` |
+
+These are shared demo identities, not real institutional accounts. Do not run this seed against production; remove the demo Auth users and seeded rows when finished.
+
 ## Admin user management
 The app now authenticates users through Supabase Auth. Profiles are linked with a separate `auth_user_id` column so existing profile IDs and attendance/course references stay unchanged. Run this SQL in the Supabase SQL Editor:
 

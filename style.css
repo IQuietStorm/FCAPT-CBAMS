@@ -472,14 +472,32 @@ input:focus, select:focus {
     border-radius: 12px;
     border: 1px solid var(--border-color);
     background: var(--card-bg);
+    perspective: 1100px;
+    transform-style: preserve-3d;
     box-shadow:
         0 14px 24px rgba(37, 99, 235, 0.1),
         0 4px 8px rgba(21, 54, 99, 0.06),
         inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    transition: transform var(--transition), box-shadow var(--transition);
     -webkit-overflow-scrolling: touch;
 }
 
-table { width: 100%; border-collapse: collapse; min-width: 520px; }
+.table-wrap:hover {
+    transform: translateY(-2px);
+    box-shadow:
+        0 20px 34px rgba(37, 99, 235, 0.15),
+        0 7px 12px rgba(21, 54, 99, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 520px;
+    transform: translateZ(0);
+    transition: transform var(--transition);
+}
+.table-wrap:hover table { transform: translateZ(3px); }
 .page-lecturer .table-wrap table { min-width: 720px; }
 #course-select { width: 100%; margin-top: 0.35rem; }
 
@@ -499,8 +517,12 @@ th {
     letter-spacing: 0.05em;
 }
 
-tbody tr { transition: background var(--transition), transform var(--transition); }
-tbody tr:hover { background: var(--fcapt-primary-light); }
+tbody tr { transition: background var(--transition), transform var(--transition), box-shadow var(--transition); }
+tbody tr:hover {
+    background: var(--fcapt-primary-light);
+    transform: translateY(-1px);
+    box-shadow: 0 5px 12px rgba(37, 99, 235, 0.1);
+}
 tbody tr:last-child td { border-bottom: none; }
 
 /* Badges and filters */
